@@ -15,6 +15,7 @@ interface InputPanelProps {
 export default function InputPanel({ status, onFax }: InputPanelProps) {
   const [url, setUrl] = useState("");
   const [fileName, setFileName] = useState<string | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
   const [inputMode, setInputMode] = useState<"url" | "pdf">("url");
   const fileRef = useRef<HTMLInputElement>(null);
   const busy = status !== "idle" && status !== "done" && status !== "error";
@@ -23,13 +24,18 @@ export default function InputPanel({ status, onFax }: InputPanelProps) {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.type !== "application/pdf") {
-      alert("Only PDF files are supported.");
+      setFileName(null);
+      setFileError("Only PDF files are supported.");
+      e.target.value = "";
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      alert("File must be under 10 MB.");
+      setFileName(null);
+      setFileError("File must be under 10 MB.");
+      e.target.value = "";
       return;
     }
+    setFileError(null);
     setFileName(file.name);
   }
 
@@ -61,7 +67,10 @@ export default function InputPanel({ status, onFax }: InputPanelProps) {
           <button
             key={mode}
             type="button"
-            onClick={() => setInputMode(mode)}
+            onClick={() => {
+              setInputMode(mode);
+              setFileError(null);
+            }}
             className={[
               "px-4 py-1.5 border tracking-widest uppercase transition-colors",
               inputMode === mode
@@ -92,29 +101,36 @@ export default function InputPanel({ status, onFax }: InputPanelProps) {
           data-testid="url-input"
         />
       ) : (
-        <div className="flex items-center gap-3">
-          <label
-            className={[
-              "cursor-pointer font-mono text-xs tracking-widest px-3 py-2",
-              "border border-zinc-700 text-zinc-400 hover:text-zinc-200 hover:border-zinc-500",
-              "transition-colors",
-              busy ? "opacity-40 pointer-events-none" : "",
-            ].join(" ")}
-          >
-            SELECT PDF
-            <input
-              ref={fileRef}
-              type="file"
-              accept="application/pdf"
-              className="hidden"
-              onChange={handleFileChange}
-              disabled={busy}
-              data-testid="pdf-input"
-            />
-          </label>
-          <span className="font-mono text-xs text-zinc-500 truncate max-w-xs">
-            {fileName ?? "no file selected"}
-          </span>
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-3">
+            <label
+              className={[
+                "cursor-pointer font-mono text-xs tracking-widest px-3 py-2",
+                "border border-zinc-700 text-zinc-400 hover:text-zinc-200 hover:border-zinc-500",
+                "transition-colors",
+                busy ? "opacity-40 pointer-events-none" : "",
+              ].join(" ")}
+            >
+              SELECT PDF
+              <input
+                ref={fileRef}
+                type="file"
+                accept="application/pdf"
+                className="hidden"
+                onChange={handleFileChange}
+                disabled={busy}
+                data-testid="pdf-input"
+              />
+            </label>
+            <span className="font-mono text-xs text-zinc-500 truncate max-w-xs">
+              {fileName ?? "no file selected"}
+            </span>
+          </div>
+          {fileError && (
+            <p className="font-mono text-xs text-red-400" role="alert" data-testid="file-error">
+              {fileError}
+            </p>
+          )}
         </div>
       )}
 

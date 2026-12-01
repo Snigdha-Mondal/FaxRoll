@@ -6,19 +6,20 @@ These rules enforce the "strictly 1 page" guarantee. They are non-negotiable.
 
 | Field | Limit | Enforced by |
 |---|---|---|
-| `title` | ≤ 60 characters | Gemini prompt + client validation |
-| `takeaways` | Exactly 5 items | Gemini prompt + client validation |
-| Each takeaway | ≤ 120 characters | Gemini prompt + client validation |
+| `title` | ≤ 80 characters | Gemini prompt + client validation |
+| `summary` | ≤ 400 characters | Gemini prompt + client validation |
+| `takeaways` | Exactly 7 items | Gemini prompt + client validation |
+| Each takeaway | ≤ 200 characters | Gemini prompt + client validation |
 | `diagramPrompt` | ≤ 80 characters | Gemini prompt + client validation |
 | `pageCount` | Always `1` | Gemini prompt + client validation |
 
 ## ThermalRoll Export Container
 
-- Fixed height: matches A4 proportion at the rendered pixel width.
+- Fixed size: `656px × 927px` (matches A4 210:297 proportion without exceeding 297mm).
 - `overflow: hidden` on the export container — content cannot visually bleed.
-- The `DiagramCanvas` has a fixed height (never grows with content).
-- Font: monospaced, 14px base size, 1.5 line-height.
-- Padding: 24px all sides inside the paper boundary.
+- The `DiagramCanvas` has a fixed height (`140px`, never grows with content).
+- Font: monospaced, 14px title / 12px body.
+- Padding: 24px all sides inside the paper boundary (`p-6`).
 
 ## Property-Based Test Requirement
 

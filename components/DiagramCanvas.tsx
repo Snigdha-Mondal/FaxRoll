@@ -7,7 +7,7 @@ interface DiagramCanvasProps {
   prompt: string;
 }
 
-const W = 560;
+const W = 608;
 const H = 140;
 
 /** Simple seeded PRNG for deterministic layouts */
@@ -127,11 +127,11 @@ function drawTimeline(ctx: CanvasRenderingContext2D, _prompt: string, rand: () =
 
 function drawFlowchart(ctx: CanvasRenderingContext2D, rand: () => number) {
   const nodes = [
-    { x: 60, y: H / 2, shape: "rect" as const },
-    { x: 185, y: H / 2, shape: "diamond" as const },
-    { x: 310, y: H / 2 - 32, shape: "rect" as const },
-    { x: 310, y: H / 2 + 32, shape: "rect" as const },
-    { x: 450, y: H / 2, shape: "rect" as const },
+    { x: Math.round(W * 0.12), y: H / 2, shape: "rect" as const },
+    { x: Math.round(W * 0.36), y: H / 2, shape: "diamond" as const },
+    { x: Math.round(W * 0.61), y: H / 2 - 32, shape: "rect" as const },
+    { x: Math.round(W * 0.61), y: H / 2 + 32, shape: "rect" as const },
+    { x: Math.round(W * 0.86), y: H / 2, shape: "rect" as const },
   ];
 
   ctx.lineWidth = 1.5;
@@ -161,11 +161,15 @@ function drawFlowchart(ctx: CanvasRenderingContext2D, rand: () => number) {
 }
 
 function drawNetwork(ctx: CanvasRenderingContext2D, _rand: () => number) {
+  const x0 = Math.round(W * 0.12);
+  const x1 = Math.round(W * 0.37);
+  const x2 = Math.round(W * 0.63);
+  const x3 = Math.round(W * 0.88);
   const layers = [
-    [{ x: 60, y: H * 0.3 }, { x: 60, y: H * 0.7 }],
-    [{ x: 200, y: H * 0.2 }, { x: 200, y: H * 0.5 }, { x: 200, y: H * 0.8 }],
-    [{ x: 340, y: H * 0.2 }, { x: 340, y: H * 0.5 }, { x: 340, y: H * 0.8 }],
-    [{ x: 480, y: H * 0.4 }, { x: 480, y: H * 0.65 }],
+    [{ x: x0, y: H * 0.3 }, { x: x0, y: H * 0.7 }],
+    [{ x: x1, y: H * 0.2 }, { x: x1, y: H * 0.5 }, { x: x1, y: H * 0.8 }],
+    [{ x: x2, y: H * 0.2 }, { x: x2, y: H * 0.5 }, { x: x2, y: H * 0.8 }],
+    [{ x: x3, y: H * 0.4 }, { x: x3, y: H * 0.65 }],
   ];
 
   ctx.lineWidth = 0.8;
@@ -188,10 +192,10 @@ function drawNetwork(ctx: CanvasRenderingContext2D, _rand: () => number) {
 
   ctx.fillStyle = "#555";
   ctx.font = "9px monospace";
-  ctx.fillText("INPUT", 36, H - 8);
-  ctx.fillText("HIDDEN", 170, H - 8);
-  ctx.fillText("HIDDEN", 310, H - 8);
-  ctx.fillText("OUTPUT", 452, H - 8);
+  ctx.fillText("INPUT", x0 - 16, H - 8);
+  ctx.fillText("HIDDEN", x1 - 18, H - 8);
+  ctx.fillText("HIDDEN", x2 - 18, H - 8);
+  ctx.fillText("OUTPUT", x3 - 18, H - 8);
 }
 
 function drawCycle(ctx: CanvasRenderingContext2D, _rand: () => number) {
@@ -229,6 +233,7 @@ function drawBarChart(ctx: CanvasRenderingContext2D, rand: () => number) {
   const barW = (W - margin * 2) / bars - 8;
 
   ctx.lineWidth = 1;
+  ctx.strokeStyle = "#1a1a1a";
   // Axes
   ctx.beginPath(); ctx.moveTo(margin, 16); ctx.lineTo(margin, baseY); ctx.lineTo(W - margin, baseY); ctx.stroke();
 
@@ -267,7 +272,7 @@ export default function DiagramCanvas({ prompt }: DiagramCanvasProps) {
         ref={canvasRef}
         width={W}
         height={H}
-        className="w-full h-auto border border-zinc-300"
+        className="w-full h-[140px] border border-zinc-300 block"
         aria-label={`Diagram: ${prompt}`}
         data-testid="diagram-canvas"
       />

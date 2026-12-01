@@ -12,7 +12,7 @@ export default function SummaryBlock({ summary }: SummaryBlockProps) {
       <p className="font-mono text-xs text-zinc-500 uppercase tracking-widest mb-0.5">
         OVERVIEW
       </p>
-      <p className="font-mono text-xs text-zinc-700 leading-relaxed">
+      <p className="font-mono text-xs text-zinc-700 leading-relaxed break-words [overflow-wrap:anywhere]">
         {summary}
       </p>
     </div>

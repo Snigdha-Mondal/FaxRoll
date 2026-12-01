@@ -37,7 +37,7 @@ Next.js API Routes (Vercel serverless functions)
 └── POST /api/summarize     Receives plain text, calls Gemini, returns SummaryContract JSON
 
 Gemini API (external)
-└── gemini-1.5-flash        Input: plain text ≤ 8000 chars. Output: SummaryContract JSON
+└── gemini-flash-lite-latest Input: plain text ≤ 8000 chars. Output: SummaryContract JSON
 ```
 
 ---
@@ -46,8 +46,9 @@ Gemini API (external)
 
 ```ts
 type SummaryContract = {
-  title: string;           // ≤ 60 chars
-  takeaways: string[];     // exactly 5 items, each ≤ 120 chars
+  title: string;           // ≤ 80 chars
+  summary: string;         // ≤ 400 chars — dense paragraph overview
+  takeaways: string[];     // exactly 7 items, each ≤ 200 chars
   diagramPrompt: string;   // ≤ 80 chars — describes what to draw on canvas
   pageCount: 1;            // always 1 — enforced by prompt and by PBT
 };

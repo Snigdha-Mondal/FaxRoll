@@ -4,10 +4,10 @@
 
 ## Status
 
-**Current phase**: 5 — Full Happy Path  
+**Current phase**: 8 — Vercel Deploy & Demo Polish 🔒 (Phases 5–7 implemented & verified locally)  
 **Last session**: 2026-12-01  
-**Build**: 🟢 `tsc --noEmit` clean, `vitest run` 59/59 pass  
-**Blocking issues**: None
+**Build**: 🟢 `tsc --noEmit` clean, `vitest run` 75/75 pass (9 test files), `npm run build` clean  
+**Blocking issues**: Chrome DevTools remote debugging unavailable locally; Vercel CLI/deploy requires user confirmation & Vercel auth
 
 ---
 
@@ -25,18 +25,35 @@
 - [x] LICENSE (MIT) added
 - [x] .env.example added
 - [x] docs/README.md and docs/adr/ initialized
-- [x] **Phase 4 complete** — client-side PDF extraction with pdfjs-dist
-  - Dynamic import, CDN worker, 10 MB guard, type guard, 8000-char truncation
-  - Full PDF path wired in page.tsx
-  - `tsc --noEmit` ✅ clean, `vitest run` ✅ 59/59 pass
-  - Committed on `feat/phase-4-pdf-extraction` (dba1874)
-  - **Browser verification needed**: upload a PDF → confirm summary appears
+- [x] **Phases 0–4 complete** (`feat/phase-0-scaffold` through `feat/phase-4-pdf-extraction`)
+- [x] **Phase 5 — Full Happy Path + SummaryContract + Atkinson Dithering**:
+  - Updated `SummaryContract` (`title ≤ 80`, `summary ≤ 400`, `7 × takeaways ≤ 200`, `diagramPrompt ≤ 80`, `pageCount: 1`)
+  - Implemented `SummaryBlock.tsx`, updated `TitleBlock.tsx` and `TakeawayList.tsx` with `[overflow-wrap:anywhere]`
+  - Implemented `lib/atkinsonDither.ts` (1-bit Atkinson dithering) and programmatic diagrams in `DiagramCanvas.tsx` (`608×140`)
+  - Updated `ThermalRoll.tsx` to `656px × 927px` (A4 210:297 ratio, `≤ 297mm`) with `p-6`, `overflow-hidden`, and progressive `visibleSteps` (1..11) line-by-line roll animation synced with `engine.tick()` in `app/page.tsx`
+  - Replaced `alert()` in `InputPanel.tsx` with inline `fileError` alert state
+  - Added `__tests__/atkinsonDither.test.ts` (5 tests)
+  - Verified live API roundtrip (`POST /api/fetch-url` + `POST /api/summarize` with `https://en.wikipedia.org/wiki/Fax`) returned a valid 7-takeaway `SummaryContract` with `timeline` diagram prompt
+- [x] **Phase 6 — 1-Page PDF Export**:
+  - Implemented `lib/exportPDF.ts` (`exportThermalRollToPdf`, `buildPdfFilename`) using dynamic imports of `html2canvas` + `jsPDF` (A4 portrait, strict single-page guard)
+  - Implemented `components/ExportButton.tsx` and wired it into `app/page.tsx` alongside `[ FAX ANOTHER ]`
+  - Added `__tests__/exportPDF.test.ts` (4 tests, mocked `html2canvas` + `jsPDF`)
+- [x] **Phase 7 — Property-Based Tests (1-Page Guarantee)**:
+  - Enabled `esbuild: { jsx: "automatic" }` in `vitest.config.ts`
+  - Added `__tests__/overflow.pbt.test.tsx` (`fast-check` PBT: 120 arbitrary valid contracts mounted in `ThermalRoll`, 50 max-length boundary contracts, 300 invalid contract rejections — all fit `≤ 927px` / A4 `≤ 297mm`)
+  - Verified `tsc --noEmit` (0 errors) and `vitest run` (**75/75 pass across 9 test files**)
+- [x] **Phase 8 Prep**:
+  - Created `README.md` with description, tech stack, setup, and verification commands
+  - Audited tracked files (`git ls-files .kiro LICENSE .env*`): `.kiro/` and `LICENSE` tracked, `.env.local` excluded
+  - Synced `ARCHITECTURE.md`, `BACKLOG.md`, `.kiro/steering/layout-rules.md`, `.kiro/specs/faxroll/requirements.md`, `design.md`, and `tasks.md`
 
 ---
 
 ## Next
 
-Start Phase 5: wire the full animated roll (line-by-line reveal), real Atkinson dithering on DiagramCanvas, loading states, error state, and "Fax Another" reset.
+1. Commit current changes on `main` (or feature branch outside sandbox if `.git` lock is restricted).
+2. Rehearse browser flow manually (Wikipedia URL, 5-page PDF upload, sound/mute toggle, and **Download 1-Page PDF** inspection).
+3. 🔒 **Phase 8.1**: Deploy to Vercel (connect repo or run `vercel`, set `GEMINI_API_KEY` in Vercel Project Settings), update `README.md` with the live URL, and tag `v1.0.0-kiroween`.
 
 ---
 
@@ -49,21 +66,17 @@ Start Phase 5: wire the full animated roll (line-by-line reveal), real Atkinson 
 | 2026-11-30 | jsPDF + html2canvas for export | Pure client-side, widely tested, no server roundtrip for export |
 | 2026-11-30 | Web Audio API only, no audio files | Zero copyright risk, no CDN dependency, works offline |
 | 2026-12-01 | Switched Gemini model from `gemini-1.5-flash` → `gemini-flash-lite-latest` | `gemini-1.5-flash` returned 404 for this API key; live model discovery confirmed `gemini-flash-lite-latest` as the working fast model |
-| 2026-11-30 | SummaryContract capped at 5 takeaways × 120 chars + 60-char title | Empirically fits A4 at 14px monospace with the chosen layout margins |
+| 2026-12-01 | SummaryContract expanded to `title ≤ 80`, `summary ≤ 400`, `7 × takeaways ≤ 200`; `ThermalRoll` sized `656px × 927px` | Produces richer study cheat sheets while keeping exact A4 ratio (`927 / 656 * 210 = 296.75mm ≤ 297mm`) with ~34–87px headroom |
 
 ---
 
 ## Known Issues
 
-None yet.
+- Browser UI + PDF download visual inspection could not be automated because Chrome remote debugging (`DevToolsActivePort`) was unavailable; live API flow and Next.js production build were verified, and PDF export + layout overflow were verified in Vitest (`75/75`).
+- Sandbox blocks creating `.git/*.lock` files (`Permission denied`), so git commits/branches should be run by the user outside the sandbox (or with explicit permission).
 
 ---
 
 ## Notes for Next Session
 
-Start at: `AGENTS.md` → `ENGINEERING_PLAYBOOK.md` → this file → `BACKLOG.md` Phase 4.
-
-Phase 3 done (`feat/phase-3-api-routes`, 0fe3e48). URL input now calls real Gemini API.
-Verify in browser: `npm run dev` → paste a Wikipedia URL → real summary should appear.
-Phase 4: build pdfjs-dist client-side extractor. Watch for the worker setup gotcha
-documented in ADR-001 — `GlobalWorkerOptions.workerSrc` must point to the CDN path.
+Phases 5, 6, and 7 are implemented and passing (`tsc --noEmit` clean, `vitest run` 75/75, `npm run build` clean). Remaining work is user-gated: commit changes, run a quick browser rehearsal (URL, 5-page PDF, and downloaded PDF check), deploy to Vercel with `GEMINI_API_KEY`, add the live URL to `README.md`, and tag `v1.0.0-kiroween`.

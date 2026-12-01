@@ -22,7 +22,8 @@ app/page.tsx (root page)
     ├── ThermalRoll               (the paper roll, animated)
     │   ├── RollHeader            ("TO: STUDENT | FROM: FAXROLL | PAGE 1 OF 1")
     │   ├── TitleBlock            (bold title from SummaryContract)
-    │   ├── TakeawayList          (5 items from SummaryContract)
+    │   ├── SummaryBlock          (dense overview paragraph from SummaryContract)
+    │   ├── TakeawayList          (7 items from SummaryContract)
     │   └── DiagramCanvas         (HTML5 Canvas, Atkinson dithered)
     └── ExportButton              ("Download 1-Page PDF", appears after roll completes)
 ```
@@ -85,8 +86,9 @@ app/page.tsx (root page)
 
 // Response 200
 {
-  title: string;        // ≤ 60 chars
-  takeaways: string[];  // exactly 5 items, each ≤ 120 chars
+  title: string;        // ≤ 80 chars
+  summary: string;      // ≤ 400 chars
+  takeaways: string[];  // exactly 7 items, each ≤ 200 chars
   diagramPrompt: string; // ≤ 80 chars
   pageCount: 1;
 }
@@ -97,24 +99,27 @@ app/page.tsx (root page)
 
 **Gemini prompt template:**
 ```
-You are a document summarizer. Return ONLY valid JSON with no markdown.
+You are an expert document summarizer creating a dense, information-rich cheat sheet. Return ONLY valid JSON with no markdown, no code fences, no explanation.
 
 Schema:
 {
-  "title": "<document title, max 60 characters>",
+  "title": "<document title, max 80 characters>",
+  "summary": "<a dense, information-packed paragraph overview of the entire document, max 400 characters>",
   "takeaways": [
-    "<key point 1, max 120 characters>",
-    "<key point 2, max 120 characters>",
-    "<key point 3, max 120 characters>",
-    "<key point 4, max 120 characters>",
-    "<key point 5, max 120 characters>"
+    "<detailed key point 1, max 200 characters>",
+    "<detailed key point 2, max 200 characters>",
+    "<detailed key point 3, max 200 characters>",
+    "<detailed key point 4, max 200 characters>",
+    "<detailed key point 5, max 200 characters>",
+    "<detailed key point 6, max 200 characters>",
+    "<detailed key point 7, max 200 characters>"
   ],
-  "diagramPrompt": "<one-line description of a simple diagram, max 80 characters>",
+  "diagramPrompt": "<one-line description of a simple diagram that best illustrates the topic, max 80 characters>",
   "pageCount": 1
 }
 
 Rules:
-- Exactly 5 takeaways. Never fewer, never more.
+- Exactly 7 takeaways. Never fewer, never more.
 - Every string field must fit within its character limit.
 - pageCount is always 1.
 - Return only the JSON object. No explanation, no markdown.

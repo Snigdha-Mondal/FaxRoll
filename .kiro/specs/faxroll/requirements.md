@@ -58,15 +58,16 @@ cheat sheet so that I can absorb it quickly.
 **Acceptance Criteria**:
 
 1. WHEN plain text is sent to `POST /api/summarize`
-   THEN the route calls Gemini `gemini-1.5-flash` with a structured prompt and returns
+   THEN the route calls Gemini `gemini-flash-lite-latest` with a structured prompt and returns
    a `SummaryContract` JSON object.
 
 2. WHEN the Gemini response is received
    THEN the server validates it matches `SummaryContract` before returning it to the client.
 
 3. The `SummaryContract` MUST contain:
-   - `title`: string, ≤ 60 characters
-   - `takeaways`: string[], exactly 5 items, each ≤ 120 characters
+   - `title`: string, ≤ 80 characters
+   - `summary`: string, ≤ 400 characters
+   - `takeaways`: string[], exactly 7 items, each ≤ 200 characters
    - `diagramPrompt`: string, ≤ 80 characters
    - `pageCount`: number, always 1
 
@@ -114,7 +115,7 @@ it feels like a real fax arriving.
 
 3. The roll MUST include the retro header: `TO: STUDENT | FROM: FAXROLL | PAGE 1 OF 1`.
 
-4. The roll MUST display the title, all 5 takeaways, and the canvas diagram.
+4. The roll MUST display the title, overview summary, all 7 takeaways, and the canvas diagram.
 
 5. The app MUST display status text during loading: "DIALING…" / "CONNECTING…" / "RECEIVING…".
 
