@@ -4,10 +4,10 @@
 
 ## Status
 
-**Current phase**: 2 — Sound Engine  
+**Current phase**: 3 — URL Fetch + Gemini API Routes  
 **Last session**: 2026-11-30  
-**Build**: 🟢 `tsc --noEmit` clean, `vitest run` 20/20 pass  
-**Blocking issues**: None
+**Build**: 🟢 `tsc --noEmit` clean, `vitest run` 32/32 pass  
+**Blocking issues**: None — requires `GEMINI_API_KEY` in `.env.local` for task 3.6
 
 ---
 
@@ -25,19 +25,22 @@
 - [x] LICENSE (MIT) added
 - [x] .env.example added
 - [x] docs/README.md and docs/adr/ initialized
-- [x] **Phase 1 complete** — full static thermal-roll UI renders in browser
-  - DeskLayout, ThermalRoll, RollHeader, TitleBlock, TakeawayList, DiagramCanvas (placeholder)
-  - InputPanel (URL + PDF modes), MuteToggle (UI-only), StatusText
-  - validateContract lib (server + client)
+- [x] **Phase 2 complete** — Web Audio API sound engine, MuteToggle wired
+  - DTMF dial tones (1-800-FAXROLL number, standard frequency pairs)
+  - Handshake chirp: sawtooth sweep 300→3000 Hz + 1100 Hz CNG tone
+  - Line tick: bandpass-filtered white noise burst per revealed line
+  - Master GainNode for glitch-free mute/unmute
+  - Singleton lifecycle with resetSoundEngine()
   - `tsc --noEmit` ✅ clean
-  - `vitest run` ✅ 20/20 tests pass
-  - Committed on `feat/phase-1-static-ui` (74da257)
+  - `vitest run` ✅ 32/32 pass
+  - Committed on `feat/phase-2-sound` (5858492)
+  - **Browser verification**: run `npm run dev`, click FAX IT, confirm sound plays and mute works
 
 ---
 
 ## Next
 
-Start Phase 2: build the `SoundEngine` module (DTMF dial tones → handshake chirp → line ticks), all synthesized via Web Audio API, then wire `MuteToggle` to it.
+Start Phase 3: build `POST /api/fetch-url` and `POST /api/summarize` with the real Gemini API call. Requires `GEMINI_API_KEY` in `.env.local`.
 
 ---
 
@@ -62,8 +65,9 @@ None yet.
 
 ## Notes for Next Session
 
-Start at: `AGENTS.md` → `ENGINEERING_PLAYBOOK.md` → this file → `BACKLOG.md` Phase 2.
+Start at: `AGENTS.md` → `ENGINEERING_PLAYBOOK.md` → this file → `BACKLOG.md` Phase 3.
 
-Phase 1 done (`feat/phase-1-static-ui`, 74da257). The app shows the full static UI at
-`localhost:3000` — dark desk, thermal roll with hardcoded demo contract, URL/PDF input.
-Phase 2: build `lib/soundEngine.ts` using Web Audio API only. Wire MuteToggle.
+Phase 2 done (`feat/phase-2-sound`, 5858492). Clicking FAX IT now plays the full DTMF
+dial sequence, handshake chirp, and line ticks. MuteToggle silences instantly via
+master GainNode. Phase 3: implement real API routes — URL fetch and Gemini summarize.
+Confirm GEMINI_API_KEY is set in .env.local before starting task 3.7.
