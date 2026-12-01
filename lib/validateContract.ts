@@ -18,6 +18,13 @@ export function validateContract(raw: unknown): ValidationResult {
     return { ok: false, error: `title exceeds ${LIMITS.title} chars` };
   }
 
+  if (typeof r.summary !== "string") {
+    return { ok: false, error: "summary must be a string" };
+  }
+  if (r.summary.length > LIMITS.summary) {
+    return { ok: false, error: `summary exceeds ${LIMITS.summary} chars` };
+  }
+
   if (!Array.isArray(r.takeaways)) {
     return { ok: false, error: "takeaways must be an array" };
   }
@@ -58,6 +65,7 @@ export function validateContract(raw: unknown): ValidationResult {
     ok: true,
     contract: {
       title: r.title,
+      summary: r.summary,
       takeaways: r.takeaways as string[],
       diagramPrompt: r.diagramPrompt,
       pageCount: 1,

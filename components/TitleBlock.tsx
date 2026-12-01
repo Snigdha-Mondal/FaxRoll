@@ -2,14 +2,10 @@ interface TitleBlockProps {
   title: string;
 }
 
-/**
- * Bold document title on the thermal roll.
- * Capped at 60 chars by SummaryContract; truncates with ellipsis as a safety net.
- */
 export default function TitleBlock({ title }: TitleBlockProps) {
-  const display = title.length > 60 ? title.slice(0, 57) + "..." : title;
+  const display = title.length > 80 ? title.slice(0, 77) + "..." : title;
   return (
-    <div className="mb-3">
+    <div className="mb-2">
       <p className="font-mono text-xs text-zinc-500 uppercase tracking-widest mb-0.5">
         SUBJECT
       </p>

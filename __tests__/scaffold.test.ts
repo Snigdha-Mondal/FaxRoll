@@ -5,21 +5,22 @@ describe("SummaryContract type", () => {
   it("accepts a valid contract", () => {
     const contract: SummaryContract = {
       title: "Test Title",
-      takeaways: ["a", "b", "c", "d", "e"],
+      summary: "A dense overview paragraph.",
+      takeaways: ["a", "b", "c", "d", "e", "f", "g"],
       diagramPrompt: "simple diagram",
       pageCount: 1,
     };
     expect(contract.pageCount).toBe(1);
-    expect(contract.takeaways).toHaveLength(5);
+    expect(contract.takeaways).toHaveLength(7);
   });
 
-  it("title fits within 60 chars", () => {
-    const title = "A".repeat(60);
-    expect(title.length).toBeLessThanOrEqual(60);
+  it("title fits within 80 chars", () => {
+    const title = "A".repeat(80);
+    expect(title.length).toBeLessThanOrEqual(80);
   });
 
-  it("each takeaway fits within 120 chars", () => {
-    const takeaway = "B".repeat(120);
-    expect(takeaway.length).toBeLessThanOrEqual(120);
+  it("each takeaway fits within 200 chars", () => {
+    const takeaway = "B".repeat(200);
+    expect(takeaway.length).toBeLessThanOrEqual(200);
   });
 });

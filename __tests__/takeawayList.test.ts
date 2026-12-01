@@ -1,41 +1,33 @@
 import { describe, it, expect } from "vitest";
 import { LIMITS } from "@/types/summaryContract";
 
-/**
- * Task 1.8: TakeawayList overflow bounds.
- * These tests verify the character-limit contract that prevents layout overflow.
- * They test the limits themselves (the invariants the component relies on),
- * not the DOM rendering (which needs a browser — covered in Phase 7 PBT).
- */
 describe("TakeawayList overflow bounds", () => {
-  it("LIMITS.takeaway is 120", () => {
-    expect(LIMITS.takeaway).toBe(120);
+  it("LIMITS.takeaway is 200", () => {
+    expect(LIMITS.takeaway).toBe(200);
   });
 
-  it("LIMITS.takeawayCount is 5", () => {
-    expect(LIMITS.takeawayCount).toBe(5);
+  it("LIMITS.takeawayCount is 7", () => {
+    expect(LIMITS.takeawayCount).toBe(7);
   });
 
-  it("a takeaway at exactly 120 chars is within bounds", () => {
-    const item = "A".repeat(120);
+  it("a takeaway at exactly 200 chars is within bounds", () => {
+    const item = "A".repeat(200);
     expect(item.length).toBeLessThanOrEqual(LIMITS.takeaway);
   });
 
-  it("a takeaway at 121 chars exceeds bounds", () => {
-    const item = "A".repeat(121);
+  it("a takeaway at 201 chars exceeds bounds", () => {
+    const item = "A".repeat(201);
     expect(item.length).toBeGreaterThan(LIMITS.takeaway);
   });
 
-  it("5 takeaways at max length each: total chars fit expected budget", () => {
-    // 5 × 120 = 600 chars — well within a single-page text budget
+  it("7 takeaways at max length: total chars fit expected budget", () => {
     const totalChars = LIMITS.takeawayCount * LIMITS.takeaway;
-    expect(totalChars).toBe(600);
-    expect(totalChars).toBeLessThan(1000);
+    expect(totalChars).toBe(1400);
   });
 
-  it("truncation safety net: slice at 117 + ellipsis gives ≤ 120 chars", () => {
-    const overlong = "B".repeat(130);
-    const safe = overlong.length > 120 ? overlong.slice(0, 117) + "..." : overlong;
-    expect(safe.length).toBeLessThanOrEqual(120);
+  it("truncation safety net: slice at 197 + ellipsis gives ≤ 200 chars", () => {
+    const overlong = "B".repeat(210);
+    const safe = overlong.length > 200 ? overlong.slice(0, 197) + "..." : overlong;
+    expect(safe.length).toBeLessThanOrEqual(200);
   });
 });

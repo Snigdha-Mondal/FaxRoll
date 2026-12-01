@@ -2,25 +2,30 @@ import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { validateContract } from "@/lib/validateContract";
 
-const PROMPT_TEMPLATE = (text: string) => `You are a document summarizer. Return ONLY valid JSON with no markdown, no code fences, no explanation.
+const PROMPT_TEMPLATE = (text: string) => `You are an expert document summarizer creating a dense, information-rich cheat sheet. Return ONLY valid JSON with no markdown, no code fences, no explanation.
 
 Schema:
 {
-  "title": "<document title, max 60 characters>",
+  "title": "<document title, max 80 characters>",
+  "summary": "<a dense, information-packed paragraph overview of the entire document, max 400 characters>",
   "takeaways": [
-    "<key point 1, max 120 characters>",
-    "<key point 2, max 120 characters>",
-    "<key point 3, max 120 characters>",
-    "<key point 4, max 120 characters>",
-    "<key point 5, max 120 characters>"
+    "<detailed key point 1, max 200 characters>",
+    "<detailed key point 2, max 200 characters>",
+    "<detailed key point 3, max 200 characters>",
+    "<detailed key point 4, max 200 characters>",
+    "<detailed key point 5, max 200 characters>",
+    "<detailed key point 6, max 200 characters>",
+    "<detailed key point 7, max 200 characters>"
   ],
-  "diagramPrompt": "<one-line description of a simple diagram, max 80 characters>",
+  "diagramPrompt": "<one-line description of a simple diagram that best illustrates the topic, max 80 characters>",
   "pageCount": 1
 }
 
 Rules:
-- Exactly 5 takeaways. Never fewer, never more.
-- Every string field must fit within its character limit. Count carefully.
+- Exactly 7 takeaways. Never fewer, never more.
+- Make each takeaway as detailed and informative as possible within 200 characters.
+- The summary paragraph should be dense with facts, dates, and names.
+- Every string field must fit within its character limit.
 - pageCount is always the number 1.
 - Return only the JSON object. No explanation, no markdown, no code fences.
 
