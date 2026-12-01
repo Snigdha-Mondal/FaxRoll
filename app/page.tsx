@@ -7,24 +7,10 @@ import ThermalRoll from "@/components/ThermalRoll";
 import MuteToggle from "@/components/MuteToggle";
 import StatusText, { type FaxStatus } from "@/components/StatusText";
 import type { SummaryContract } from "@/types/summaryContract";
+import { validateContract } from "@/lib/validateContract";
 import { getSoundEngine, resetSoundEngine } from "@/lib/soundEngine";
 
-/** Hardcoded contract for Phase 1–2 verification.
- *  Replaced by live Gemini output in Phase 5. */
-const DEMO_CONTRACT: SummaryContract = {
-  title: "Introduction to Neural Networks",
-  takeaways: [
-    "A neural network is a system of interconnected nodes inspired by the human brain.",
-    "Training adjusts weights via backpropagation to minimize prediction error.",
-    "Deep networks stack multiple hidden layers to learn hierarchical representations.",
-    "Activation functions like ReLU introduce non-linearity essential for complex tasks.",
-    "Overfitting is controlled with dropout, regularization, and larger training datasets.",
-  ],
-  diagramPrompt: "simple feedforward neural network with 3 layers",
-  pageCount: 1,
-};
-
-// Approximate lines of content (header + title + 5 takeaways + diagram label)
+// Lines of content for tick pacing during RECEIVING state
 const CONTENT_LINES = 8;
 
 export default function Home() {
@@ -46,35 +32,74 @@ export default function Home() {
   }
 
   async function handleFax(
-    _input: { type: "url"; url: string } | { type: "pdf"; file: File }
+    input: { type: "url"; url: string } | { type: "pdf"; file: File }
   ) {
     if (faxingRef.current) return;
     faxingRef.current = true;
     setContract(null);
     setErrorMsg(undefined);
 
+    const engine = getSoundEngine();
+    engine.init(); // must be called from a user gesture
+
     try {
-      // --- Phase 2: sound sequence ---
-      const engine = getSoundEngine();
-      engine.init(); // must be called from user gesture (this handler qualifies)
-      if (muted) engine.mute();
-
+      // ── Step 1: DIALING — extract plain text ──────────────────────────
       setStatus("dialing");
-      await engine.dialSequence();
+      engine.mute(); // start muted so dial tones don't block; unmute after
+      if (!muted) engine.unmute();
+      const dialPromise = engine.dialSequence();
 
+      let plainText: string;
+
+      if (input.type === "url") {
+        const res = await fetch("/api/fetch-url", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: input.url }),
+        });
+        const data = (await res.json()) as { text?: string; error?: string };
+        if (!res.ok || !data.text) {
+          throw new Error(data.error ?? "Could not fetch that URL.");
+        }
+        plainText = data.text;
+      } else {
+        // PDF extraction happens in Phase 4; use placeholder for now
+        throw new Error("PDF extraction arrives in Phase 4. Paste a URL for now.");
+      }
+
+      await dialPromise;
+
+      // ── Step 2: CONNECTING — call Gemini ─────────────────────────────
       setStatus("connecting");
-      await engine.handshake();
+      const handshakePromise = engine.handshake();
 
+      const sumRes = await fetch("/api/summarize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: plainText }),
+      });
+      const sumData = (await sumRes.json()) as unknown;
+      if (!sumRes.ok) {
+        const errData = sumData as { error?: string };
+        throw new Error(errData.error ?? "Summarization failed.");
+      }
+
+      await handshakePromise;
+
+      // Validate client-side before rendering
+      const validation = validateContract(sumData);
+      if (!validation.ok) {
+        throw new Error(`Received malformed summary: ${validation.error}`);
+      }
+
+      // ── Step 3: RECEIVING — animate line ticks ───────────────────────
       setStatus("receiving");
-
-      // Simulate line-by-line reveal with ticks (Phases 3–5 replace this with real data)
       for (let i = 0; i < CONTENT_LINES; i++) {
         await new Promise<void>((r) => setTimeout(r, 220));
         engine.tick();
       }
 
-      // Phase 5 replaces this with the real API-fetched contract
-      setContract(DEMO_CONTRACT);
+      setContract(validation.contract);
       setStatus("done");
     } catch (err) {
       setErrorMsg(
@@ -103,22 +128,18 @@ export default function Home() {
 
   return (
     <DeskLayout>
-      {/* Input — hidden once faxing starts */}
       {status === "idle" || status === "error" ? (
         <InputPanel status={status} onFax={handleFax} />
       ) : null}
 
       <StatusText status={status} errorMessage={errorMsg} />
 
-      {/* Mute toggle — visible during and after the sequence */}
       {showMute && (
         <MuteToggle muted={muted} onToggle={handleMuteToggle} />
       )}
 
-      {/* Thermal roll — appears when done */}
       {showRoll && <ThermalRoll contract={contract} revealed />}
 
-      {/* Reset button */}
       {(status === "done" || status === "error") && (
         <button
           onClick={handleReset}
