@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+    const model = genAI.getGenerativeModel({ model: "gemini-flash-lite-latest" });
 
     const result = await model.generateContent(PROMPT_TEMPLATE(text.slice(0, 8000)));
     const raw = result.response.text().trim();

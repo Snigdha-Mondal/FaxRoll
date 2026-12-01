@@ -6,7 +6,7 @@
 |---|---|---|
 | Framework | Next.js 14 (App Router) + TypeScript | Vercel-native, file-based routing, easy API routes |
 | Styling | Tailwind CSS | Utility-first, no runtime CSS-in-JS overhead |
-| AI | Gemini API (`gemini-1.5-flash`) | Fast, cheap, good at structured JSON output |
+| AI | Gemini API (`gemini-flash-lite-latest`) | Fast, cheap, good at structured JSON output |
 | PDF extraction | `pdfjs-dist` (client-side) | No server upload needed; runs in browser |
 | Audio | Web Audio API (native) | Zero external files; synthesized tones |
 | Canvas graphics | HTML5 Canvas + custom Atkinson dithering | No third-party image library |

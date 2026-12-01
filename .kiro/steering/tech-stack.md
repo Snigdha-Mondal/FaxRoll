@@ -12,7 +12,7 @@ These decisions are locked. Changing any of them requires explicit product-owner
 - UI tokens: desk background `#141518`, thermal paper `#F4F1EA`.
 
 ## AI
-- **Gemini API** — model `gemini-1.5-flash`.
+- **Gemini API** — model `gemini-flash-lite-latest`.
 - Called only from server-side API routes (`/api/summarize`). Never from client code.
 - API key stored in `GEMINI_API_KEY` environment variable. Never committed to the repo.
 - Output must conform to `SummaryContract` (see `ARCHITECTURE.md`).

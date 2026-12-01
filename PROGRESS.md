@@ -48,7 +48,7 @@ Start Phase 5: wire the full animated roll (line-by-line reveal), real Atkinson 
 | 2026-11-30 | Gemini 1.5-flash (not Pro) | Faster, cheaper; structured JSON output is well within Flash capability |
 | 2026-11-30 | jsPDF + html2canvas for export | Pure client-side, widely tested, no server roundtrip for export |
 | 2026-11-30 | Web Audio API only, no audio files | Zero copyright risk, no CDN dependency, works offline |
-| 2026-11-30 | Upgraded Next.js from 14.2.29 → 14.2.35 | 14.2.29 had a known security vulnerability |
+| 2026-12-01 | Switched Gemini model from `gemini-1.5-flash` → `gemini-flash-lite-latest` | `gemini-1.5-flash` returned 404 for this API key; live model discovery confirmed `gemini-flash-lite-latest` as the working fast model |
 | 2026-11-30 | SummaryContract capped at 5 takeaways × 120 chars + 60-char title | Empirically fits A4 at 14px monospace with the chosen layout margins |
 
 ---

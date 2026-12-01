@@ -34,7 +34,7 @@ See `PRD.md` for full product intent. See `ARCHITECTURE.md` for the technical sh
 |---|---|
 | Framework | Next.js 14 App Router + TypeScript |
 | Styling | Tailwind CSS |
-| AI | Gemini API — `gemini-1.5-flash` |
+| AI | Gemini API — `gemini-flash-lite-latest` |
 | PDF extraction | `pdfjs-dist` (client-side only) |
 | Audio | Web Audio API (synthesized, no files) |
 | Canvas | HTML5 Canvas + custom Atkinson dithering |
