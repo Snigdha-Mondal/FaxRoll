@@ -4,10 +4,10 @@
 
 ## Status
 
-**Current phase**: 3 — URL Fetch + Gemini API Routes  
-**Last session**: 2026-11-30  
-**Build**: 🟢 `tsc --noEmit` clean, `vitest run` 32/32 pass  
-**Blocking issues**: None — requires `GEMINI_API_KEY` in `.env.local` for task 3.6
+**Current phase**: 4 — Client-Side PDF Extraction  
+**Last session**: 2026-12-01  
+**Build**: 🟢 `tsc --noEmit` clean, `vitest run` 47/47 pass  
+**Blocking issues**: None
 
 ---
 
@@ -25,22 +25,20 @@
 - [x] LICENSE (MIT) added
 - [x] .env.example added
 - [x] docs/README.md and docs/adr/ initialized
-- [x] **Phase 2 complete** — Web Audio API sound engine, MuteToggle wired
-  - DTMF dial tones (1-800-FAXROLL number, standard frequency pairs)
-  - Handshake chirp: sawtooth sweep 300→3000 Hz + 1100 Hz CNG tone
-  - Line tick: bandpass-filtered white noise burst per revealed line
-  - Master GainNode for glitch-free mute/unmute
-  - Singleton lifecycle with resetSoundEngine()
+- [x] **Phase 3 complete** — URL fetch + Gemini summarize API routes
+  - `POST /api/fetch-url`: real fetch, HTML strip, 10s timeout, 8000-char truncation
+  - `POST /api/summarize`: Gemini 1.5-flash, structured prompt, server-side validation
+  - Full happy path wired in page.tsx: dial runs with fetch, handshake runs with Gemini
   - `tsc --noEmit` ✅ clean
-  - `vitest run` ✅ 32/32 pass
-  - Committed on `feat/phase-2-sound` (5858492)
-  - **Browser verification**: run `npm run dev`, click FAX IT, confirm sound plays and mute works
+  - `vitest run` ✅ 47/47 pass
+  - Committed on `feat/phase-3-api-routes` (0fe3e48)
+  - **Browser verification needed**: `npm run dev` → paste Wikipedia URL → confirm Tudor (or other) summary appears
 
 ---
 
 ## Next
 
-Start Phase 3: build `POST /api/fetch-url` and `POST /api/summarize` with the real Gemini API call. Requires `GEMINI_API_KEY` in `.env.local`.
+Start Phase 4: build `lib/pdfExtractor.ts` with `pdfjs-dist` (client-side, dynamic import), wire into `InputPanel`, add 10 MB guard and 8000-char truncation.
 
 ---
 
@@ -65,9 +63,9 @@ None yet.
 
 ## Notes for Next Session
 
-Start at: `AGENTS.md` → `ENGINEERING_PLAYBOOK.md` → this file → `BACKLOG.md` Phase 3.
+Start at: `AGENTS.md` → `ENGINEERING_PLAYBOOK.md` → this file → `BACKLOG.md` Phase 4.
 
-Phase 2 done (`feat/phase-2-sound`, 5858492). Clicking FAX IT now plays the full DTMF
-dial sequence, handshake chirp, and line ticks. MuteToggle silences instantly via
-master GainNode. Phase 3: implement real API routes — URL fetch and Gemini summarize.
-Confirm GEMINI_API_KEY is set in .env.local before starting task 3.7.
+Phase 3 done (`feat/phase-3-api-routes`, 0fe3e48). URL input now calls real Gemini API.
+Verify in browser: `npm run dev` → paste a Wikipedia URL → real summary should appear.
+Phase 4: build pdfjs-dist client-side extractor. Watch for the worker setup gotcha
+documented in ADR-001 — `GlobalWorkerOptions.workerSrc` must point to the CDN path.
