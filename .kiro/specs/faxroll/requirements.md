@@ -1,0 +1,177 @@
+# Requirements — FaxRoll
+
+## Introduction
+
+FaxRoll is a Next.js web application that summarizes documents (URLs and PDFs) into a
+strict 1-page animated thermal-fax cheat sheet, with period-accurate synthesized audio and
+a one-click PDF export. Built for Kiroween 2026 (Resurrection + Best Student Project).
+
+## Requirements
+
+### Requirement 1: URL Input and Text Extraction
+
+**User Story**: As a user, I want to paste a public URL so that FaxRoll can summarize the
+page content for me.
+
+**Acceptance Criteria**:
+
+1. WHEN the user pastes a valid HTTP/HTTPS URL into the input field
+   THEN the app accepts it and enables the FAX IT button.
+
+2. WHEN the user clicks FAX IT with a URL
+   THEN the app calls `POST /api/fetch-url`, which fetches the page, strips HTML tags,
+   and returns plain text truncated to 8000 characters.
+
+3. WHEN the fetched URL returns a non-200 status or times out
+   THEN the app displays a user-friendly error message and resets to the input state.
+
+4. WHEN the URL points to a private or paywalled page that returns no readable text
+   THEN the app displays a user-friendly error and does not call the summarize API.
+
+---
+
+### Requirement 2: PDF Upload and Text Extraction
+
+**User Story**: As a user, I want to upload a study PDF so that FaxRoll can summarize it.
+
+**Acceptance Criteria**:
+
+1. WHEN the user selects a PDF file ≤ 10 MB
+   THEN `pdfjs-dist` extracts the text client-side and the FAX IT button is enabled.
+
+2. WHEN the user selects a file > 10 MB
+   THEN the app rejects it immediately with a clear size-limit error, before any extraction.
+
+3. WHEN the user selects a non-PDF file
+   THEN the app rejects it with a clear file-type error.
+
+4. WHEN PDF extraction completes
+   THEN the extracted text is truncated to 8000 characters before being sent to the API.
+
+---
+
+### Requirement 3: AI Summarization
+
+**User Story**: As a user, I want the extracted text to be condensed into a strict 1-page
+cheat sheet so that I can absorb it quickly.
+
+**Acceptance Criteria**:
+
+1. WHEN plain text is sent to `POST /api/summarize`
+   THEN the route calls Gemini `gemini-1.5-flash` with a structured prompt and returns
+   a `SummaryContract` JSON object.
+
+2. WHEN the Gemini response is received
+   THEN the server validates it matches `SummaryContract` before returning it to the client.
+
+3. The `SummaryContract` MUST contain:
+   - `title`: string, ≤ 60 characters
+   - `takeaways`: string[], exactly 5 items, each ≤ 120 characters
+   - `diagramPrompt`: string, ≤ 80 characters
+   - `pageCount`: number, always 1
+
+4. WHEN Gemini returns malformed JSON or a contract that fails validation
+   THEN the API returns a 500 error and the client shows a friendly retry message.
+
+5. The Gemini API key MUST NOT appear in any client-side code or bundle.
+
+---
+
+### Requirement 4: Audio Sequence
+
+**User Story**: As a user, I want to hear authentic fax machine sounds so that the
+retro experience feels immersive.
+
+**Acceptance Criteria**:
+
+1. WHEN the user clicks FAX IT
+   THEN the browser synthesizes and plays: DTMF dial tones → fax handshake chirp →
+   line-tick sounds (one per line of revealed text).
+
+2. All audio MUST be synthesized using the Web Audio API. No audio files permitted.
+
+3. WHEN the user clicks the Mute button
+   THEN audio stops immediately.
+
+4. WHEN the user clicks Unmute
+   THEN audio resumes from the current point in the sequence.
+
+5. The Mute/Unmute toggle MUST be visible at all times during the fax sequence.
+
+---
+
+### Requirement 5: Animated Thermal Roll
+
+**User Story**: As a user, I want to watch the cheat sheet appear line by line so that
+it feels like a real fax arriving.
+
+**Acceptance Criteria**:
+
+1. WHEN the summarize API returns a valid `SummaryContract`
+   THEN the thermal roll animates into view, revealing content line by line.
+
+2. The roll MUST display on an off-white background (`#F4F1EA`) in a monospaced font.
+
+3. The roll MUST include the retro header: `TO: STUDENT | FROM: FAXROLL | PAGE 1 OF 1`.
+
+4. The roll MUST display the title, all 5 takeaways, and the canvas diagram.
+
+5. The app MUST display status text during loading: "DIALING…" / "CONNECTING…" / "RECEIVING…".
+
+6. WHEN an error occurs at any stage
+   THEN the app displays a friendly error message and shows a reset button.
+
+---
+
+### Requirement 6: Atkinson-Dithered Canvas Diagram
+
+**User Story**: As a user, I want to see a black-and-white diagram that reinforces the
+thermal-print aesthetic.
+
+**Acceptance Criteria**:
+
+1. WHEN the thermal roll renders
+   THEN `DiagramCanvas` applies Atkinson dithering to produce a 1-bit (black/white) image
+   on an HTML5 Canvas element.
+
+2. The canvas MUST have a fixed height that does not grow with content.
+
+3. The dithering algorithm MUST be implemented in-house with no third-party dithering library.
+
+---
+
+### Requirement 7: PDF Export
+
+**User Story**: As a user, I want to download a clean single-page PDF so that I can
+print or save the cheat sheet.
+
+**Acceptance Criteria**:
+
+1. WHEN the thermal roll has fully rendered
+   THEN a "Download 1-Page PDF" button is visible.
+
+2. WHEN the user clicks the button
+   THEN `html2canvas` captures the ThermalRoll export container and `jsPDF` packages it
+   as a single A4 page PDF, downloaded to the user's device.
+
+3. The downloaded PDF MUST fit exactly one A4 page with no overflow or cropping of content.
+
+---
+
+### Requirement 8: Kiro IDE Integration
+
+**User Story**: As a hackathon judge, I want to see `.kiro/` configured and committed
+so that I can verify the project used Kiro IDE.
+
+**Acceptance Criteria**:
+
+1. The `.kiro/` directory MUST be committed to the repo (never `.gitignored`).
+
+2. `.kiro/steering/` MUST contain the tech stack, layout rules, and assets policy.
+
+3. `.kiro/specs/faxroll/` MUST contain `requirements.md`, `design.md`, and `tasks.md`,
+   kept in sync with the actual implementation.
+
+4. `.kiro/hooks/` MUST contain an on-save hook that runs `tsc --noEmit` and `vitest run`.
+
+5. A MIT `LICENSE` file MUST exist at the repo root.
