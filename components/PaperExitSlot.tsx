@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, type RefObject } from "react";
+import { useState, useEffect, useRef, type RefObject } from "react";
 import type { SummaryContract } from "@/types/summaryContract";
 import type { FaxStatus } from "./StatusText";
 import ThermalRoll, {
@@ -17,10 +17,10 @@ interface PaperExitSlotProps {
 }
 
 /**
- * TranslateY percentages for bottom-slot emergence:
- * Step 0 hides 100% of the sheet above the slot lip;
- * Step 1 pushes out the bottom ~22% (DiagramCanvas first);
- * Steps 2..11 gradually feed out takeaways 7->1, summary, title, and header last.
+ * Bottom-slot emergence percentages:
+ * Step 0: 100% hidden above the bottom slot's overflow:hidden mask.
+ * Step 1: bottom ~22% emerges first (DiagramCanvas first!).
+ * Steps 2..11: takeaways 7->1, summary, title, and VT323 header feed out bottom-to-top.
  */
 const FEED_TRANSLATE_Y = [
   "-100%",
@@ -38,8 +38,9 @@ const FEED_TRANSLATE_Y = [
 ] as const;
 
 /**
- * Handles the bottom-slot line-by-line paper feed, angled desk resting pose (-6deg),
- * click-to-straighten centered reading modal, and upright offscreen A4 export target.
+ * Anchors the thermal sheet exclusively inside the bottom slot of /fax-machine.png.
+ * Clips emerging paper via overflow:hidden while printing, rests at -6deg on the
+ * wooden desk foreground when complete, and lifts cleanly to 0deg on click.
  */
 export default function PaperExitSlot({
   contract,
@@ -48,17 +49,33 @@ export default function PaperExitSlot({
   exportRef,
 }: PaperExitSlotProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const slotContainerRef = useRef<HTMLDivElement>(null);
+  const [slotWidth, setSlotWidth] = useState(420);
 
   const isDone = status === "done";
   const clampedStep = Math.max(0, Math.min(visibleSteps, TOTAL_ROLL_STEPS));
   const translateY = FEED_TRANSLATE_Y[clampedStep];
+
+  // Dynamically match the physical slot width in the 16:9 stage
+  useEffect(() => {
+    const el = slotContainerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const update = () => {
+      const w = el.clientWidth;
+      if (w > 0) setSlotWidth(w);
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   // Reset modal if a new fax starts
   useEffect(() => {
     if (!isDone) setIsExpanded(false);
   }, [isDone]);
 
-  // Close reading overlay on Escape key
+  // Close straightened reading view on Escape
   useEffect(() => {
     if (!isExpanded) return;
     function onKeyDown(e: KeyboardEvent) {
@@ -68,12 +85,17 @@ export default function PaperExitSlot({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isExpanded]);
 
+  const sheetWidth = Math.max(180, Math.round(slotWidth * 0.9));
+  const scale = sheetWidth / ROLL_WIDTH_PX;
+  const sheetHeight = Math.round(ROLL_HEIGHT_PX * scale);
+
   return (
     <>
-      {/* Bottom-slot exit chute: overflow:hidden clips unprinted paper inside the machine */}
+      {/* Fixed overflow:hidden paper exit mask anchored at top ~74% bottom slot */}
       <div
+        ref={slotContainerRef}
         className={[
-          "w-full flex flex-col items-center pt-1 pb-12",
+          "w-full flex justify-center pointer-events-auto",
           isDone ? "overflow-visible" : "overflow-hidden",
         ].join(" ")}
         data-testid="paper-exit-chute"
@@ -95,40 +117,41 @@ export default function PaperExitSlot({
           }}
           data-testid="desk-paper-trigger"
           className={[
-            "relative origin-top",
-            "w-[328px] h-[464px] sm:w-[472px] sm:h-[667px]",
-            "transition-all duration-500 ease-[cubic-bezier(0.22,1.15,0.36,1)]",
+            "relative origin-top transition-all duration-500 ease-[cubic-bezier(0.22,1.15,0.36,1)]",
             isDone
               ? "cursor-pointer -rotate-[6deg] hover:-rotate-[3deg] hover:-translate-y-1"
               : "pointer-events-none",
             isExpanded ? "opacity-0 scale-95 pointer-events-none" : "opacity-100",
           ].join(" ")}
           style={{
-            transform: isDone
-              ? undefined
-              : `translateY(${translateY})`,
+            width: `${sheetWidth}px`,
+            height: `${sheetHeight}px`,
+            transform: isDone ? undefined : `translateY(${translateY})`,
           }}
         >
-          {/* Scaled full-resolution ThermalRoll sheet */}
           <div
-            className="origin-top-left scale-[0.5] sm:scale-[0.72]"
-            style={{ width: `${ROLL_WIDTH_PX}px`, height: `${ROLL_HEIGHT_PX}px` }}
+            className="origin-top-left"
+            style={{
+              width: `${ROLL_WIDTH_PX}px`,
+              height: `${ROLL_HEIGHT_PX}px`,
+              transform: `scale(${scale})`,
+            }}
           >
             <ThermalRoll contract={contract} revealed />
           </div>
 
           {isDone && !isExpanded && (
-            <div className="pointer-events-none absolute bottom-3 right-3 rounded-sm bg-zinc-900/85 px-2.5 py-1 font-mono text-[10px] tracking-widest text-[#f4f1ea] uppercase shadow-md">
-              Click to straighten &amp; read
+            <div className="pointer-events-none absolute bottom-2 right-2 rounded-sm bg-zinc-900/85 px-2 py-0.5 font-mono text-[10px] tracking-wider text-[#f4f1ea] uppercase shadow-md">
+              Click sheet to read
             </div>
           )}
         </div>
       </div>
 
-      {/* Centered Straightened Reading Modal (0deg) over dimmed backdrop */}
+      {/* Straightened Centered Reading View (0deg) over dimmed backdrop */}
       {isExpanded && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-[2px] animate-fadeIn"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-[2px] animate-fadeIn pointer-events-auto"
           onClick={() => setIsExpanded(false)}
           role="dialog"
           aria-modal="true"
@@ -136,7 +159,7 @@ export default function PaperExitSlot({
           data-testid="reading-backdrop"
         >
           <div
-            className="relative max-h-[92vh] max-w-[95vw] overflow-y-auto rounded-sm shadow-[0_24px_60px_rgba(0,0,0,0.7)] animate-paperLift rotate-0"
+            className="relative max-h-[92vh] max-w-[95vw] overflow-y-auto rounded-sm shadow-[0_24px_60px_rgba(0,0,0,0.75)] animate-paperLift rotate-0"
             onClick={(e) => e.stopPropagation()}
             data-testid="reading-sheet"
           >
@@ -148,7 +171,7 @@ export default function PaperExitSlot({
         </div>
       )}
 
-      {/* Offscreen upright 656x927 export container so DOWNLOAD IT is never rotated/scaled */}
+      {/* Offscreen upright 656x927 export container so DOWNLOAD IT exports pure A4 */}
       <div
         className="fixed -left-[9999px] top-0 pointer-events-none"
         aria-hidden="true"

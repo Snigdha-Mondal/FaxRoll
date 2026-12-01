@@ -87,12 +87,12 @@ Status: [ ] not started, [x] done, [~] in progress.
 
 ## Retro UI Redesign — 1980s Fax Machine Desk
 
-- [x] R.1 Warm wooden desk + ~80% centered 1980s beige fax machine (`DeskLayout`, `FaxMachine`)
-- [x] R.2 Green LED screen + URL/PDF switch + input slot + `FAX IT` / `DOWNLOAD IT` / Mute controls
-- [x] R.3 Bottom-slot `overflow-hidden` diagram-first feed + `Caveat` / `VT323` fonts (`ADR-002`)
+- [x] R.1 Centered 16:9 `public/fax-machine.png` stage (`DeskLayout`, `FaxMachine`)
+- [x] R.2 LED overlay + `perspective(900px) rotateX(18deg)` sloped control panel overlays
+- [x] R.3 Bottom-slot `overflow-hidden` mask (`top 74.2%`, `left 32%–75%`) + labeled nodes in `DiagramCanvas` + `Caveat`/`VT323` fonts
 - [x] R.4 Angled `-6deg` resting pose + click-to-straighten `0deg` reading modal (`PaperExitSlot`)
-- [x] R.5 Vitest verification (`79/79` pass across 10 test files)
-- [ ] R.6 Browser verification of full retro UI flow
+- [x] R.5 Vitest verification (`80/80` pass across 10 test files)
+- [ ] R.6 Browser verification & alignment fine-tuning on `localhost:3000`
 
 ## Phase 8 — Deploy & Polish 🔒
 

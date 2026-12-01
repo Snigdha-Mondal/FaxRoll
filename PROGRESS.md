@@ -4,9 +4,9 @@
 
 ## Status
 
-**Current phase**: Retro Fax Machine UI Redesign (complete locally, ready for browser verification & Vercel deploy)  
+**Current phase**: Photorealistic 16:9 Fax Machine Stage (ready for browser alignment check on localhost:3000)  
 **Last session**: 2026-12-01  
-**Build**: 🟢 `tsc --noEmit` clean, `vitest run` 79/79 pass (10 test files)  
+**Build**: 🟢 `tsc --noEmit` clean, `vitest run` 80/80 pass (10 test files)  
 **Blocking issues**: Chrome DevTools remote debugging unavailable locally; Vercel CLI/deploy requires user confirmation & Vercel auth
 
 ---
@@ -48,6 +48,11 @@
   - Built `components/PaperExitSlot.tsx` for bottom-slot `overflow-hidden` diagram-first emergence, `-6deg` angled resting pose on desk, click-to-straighten (`0deg`) reading modal, and offscreen upright A4 export target
   - Updated `RollHeader.tsx` (`VT323`) and `TitleBlock.tsx` / `SummaryBlock.tsx` / `TakeawayList.tsx` (`Caveat`) while preserving 1-page `656px × 927px` bounds
   - Added `__tests__/retroFaxUI.test.tsx` (3 tests) and updated `__tests__/overflow.pbt.test.tsx` (79/79 total tests pass)
+- [x] **Photorealistic 16:9 `public/fax-machine.png` Stage + Labeled Diagrams**:
+  - Updated `DeskLayout.tsx` & `FaxMachine.tsx` to render `public/fax-machine.png` as a full-bleed centered 16:9 stage (~80% viewport) with percentage-positioned overlays: LED screen (`top: 32.3%`, `left: 34.1%`), sloped 3D front control panel (`top: 43%`, `left: 26.5%`, `perspective(900px) rotateX(18deg)`), and bottom-base horizontal paper exit mask (`top: 74.2%`, `left: 32%`, `width: 43%`)
+  - Upgraded `DiagramCanvas.tsx` so every diagram type (`tree`, `timeline`, `flowchart`, `network`, `cycle`, `barchart`) renders crisp non-empty labels inside every node before 1-bit Atkinson dithering
+  - Updated `PaperExitSlot.tsx` with `ResizeObserver`-scaled sheet matching the physical slot width, `overflow-hidden` bottom-slot diagram-first emergence, `-6deg` desk resting pose, and click-to-straighten (`0deg`) reading modal
+  - Expanded `__tests__/retroFaxUI.test.tsx` (4 tests covering overlay alignment, LED states, bottom-slot feed, and non-empty node labels across all 6 diagram types)
 - [x] **Phase 8 Prep**:
   - Created `README.md` with description, tech stack, setup, and verification commands
   - Audited tracked files (`git ls-files .kiro LICENSE .env*`): `.kiro/` and `LICENSE` tracked, `.env.local` excluded

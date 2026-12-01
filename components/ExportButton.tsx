@@ -10,7 +10,7 @@ interface ExportButtonProps {
 }
 
 /**
- * Tactile "DOWNLOAD IT" keycap that exports the strict 1-page A4 PDF.
+ * Tactile 3D "DOWNLOAD IT" keycap on the sloped front control panel.
  */
 export default function ExportButton({
   targetRef,
@@ -51,17 +51,17 @@ export default function ExportButton({
         onClick={handleExport}
         disabled={isDisabled}
         className={[
-          "w-full font-mono text-xs sm:text-sm font-bold tracking-[0.2em] uppercase py-3 px-4 rounded-sm border transition-all select-none",
+          "w-full font-mono text-[clamp(9px,0.88vw,12px)] font-bold tracking-[0.16em] uppercase py-[clamp(5px,0.7vw,10px)] px-2 rounded-sm border transition-all select-none",
           isDisabled
-            ? "bg-[#bdb398] border-[#8a8066] text-zinc-600/70 shadow-[inset_0_2px_4px_rgba(0,0,0,0.18)] cursor-not-allowed"
-            : "bg-[#2f5d50] border-[#1f3f36] text-[#f4f1ea] shadow-[0_4px_0_#1a352d] hover:bg-[#376c5d] active:translate-y-0.5 active:shadow-[0_2px_0_#1a352d] cursor-pointer",
+            ? "bg-[#bdb295]/85 border-[#84795f] text-zinc-600/80 shadow-[inset_0_2px_4px_rgba(0,0,0,0.2)] cursor-not-allowed"
+            : "bg-[#2f5d50] border-[#1c3b32] text-[#f4f1ea] shadow-[0_4px_0_#173129] hover:bg-[#386e5f] active:translate-y-[3px] active:shadow-[0_1px_0_#173129] cursor-pointer",
         ].join(" ")}
         data-testid="export-pdf-button"
       >
         {exporting ? "EXPORTING..." : "DOWNLOAD IT"}
       </button>
       {error && (
-        <p className="font-mono text-[11px] text-red-700 mt-1" role="alert">
+        <p className="font-mono text-[10px] text-red-700 mt-0.5 truncate" role="alert">
           {error}
         </p>
       )}

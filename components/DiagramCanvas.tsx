@@ -10,7 +10,7 @@ interface DiagramCanvasProps {
 const W = 608;
 const H = 140;
 
-/** Simple seeded PRNG for deterministic layouts */
+/** Simple seeded PRNG for deterministic shading/heights */
 function seededRand(seed: number) {
   let s = seed;
   return () => {
@@ -20,228 +20,363 @@ function seededRand(seed: number) {
 }
 
 function promptSeed(prompt: string) {
-  return prompt.split("").reduce((a, c) => (a * 31 + c.charCodeAt(0)) & 0xffffffff, 7);
+  return prompt
+    .split("")
+    .reduce((a, c) => (a * 31 + c.charCodeAt(0)) & 0xffffffff, 7);
+}
+
+const STOP_WORDS = new Set([
+  "diagram",
+  "showing",
+  "simple",
+  "chart",
+  "graph",
+  "tree",
+  "timeline",
+  "flow",
+  "flowchart",
+  "network",
+  "cycle",
+  "with",
+  "from",
+  "into",
+  "over",
+  "their",
+  "about",
+  "that",
+  "this",
+  "these",
+  "those",
+  "and",
+  "the",
+  "for",
+  "how",
+  "all",
+]);
+
+/** Extract concise uppercase labels from prompt keywords, falling back to defaults. */
+function pickLabels(prompt: string, defaults: string[]): string[] {
+  const words = prompt
+    .toUpperCase()
+    .replace(/[^A-Z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length >= 2 && !STOP_WORDS.has(w.toLowerCase()));
+
+  const unique: string[] = [];
+  for (const w of words) {
+    const clipped = w.slice(0, 7);
+    if (!unique.includes(clipped)) unique.push(clipped);
+  }
+
+  return defaults.map((fallback, idx) => unique[idx] ?? fallback);
+}
+
+/** Draw centered high-contrast monospace label inside a box/node. */
+function drawNodeLabel(
+  ctx: CanvasRenderingContext2D,
+  label: string,
+  cx: number,
+  cy: number,
+  color = "#000000",
+  font = "bold 9px monospace"
+) {
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.font = font;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label, cx, cy + 0.5);
+  ctx.restore();
 }
 
 /**
- * Detect diagram type from prompt keywords and draw accordingly.
+ * Detect diagram type from prompt keywords and draw with labeled nodes.
  * All drawing is grayscale — Atkinson dithering converts to 1-bit.
  */
 function drawDiagram(ctx: CanvasRenderingContext2D, prompt: string) {
   const p = prompt.toLowerCase();
   const rand = seededRand(promptSeed(prompt));
 
-  // Off-white background
   ctx.fillStyle = "#F4F1EA";
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = "#1a1a1a";
-  ctx.font = "10px monospace";
+  ctx.fillStyle = "#000000";
+  ctx.strokeStyle = "#000000";
 
   if (p.includes("tree") || p.includes("hierarchy") || p.includes("family")) {
-    drawTree(ctx, rand);
-  } else if (p.includes("timeline") || p.includes("chronolog") || p.includes("history")) {
+    drawTree(ctx, prompt);
+  } else if (
+    p.includes("timeline") ||
+    p.includes("chronolog") ||
+    p.includes("history")
+  ) {
     drawTimeline(ctx, prompt, rand);
   } else if (p.includes("flow") || p.includes("process") || p.includes("step")) {
-    drawFlowchart(ctx, rand);
+    drawFlowchart(ctx, prompt);
   } else if (p.includes("network") || p.includes("layer") || p.includes("neural")) {
-    drawNetwork(ctx, rand);
+    drawNetwork(ctx, prompt);
   } else if (p.includes("cycle") || p.includes("loop") || p.includes("circular")) {
-    drawCycle(ctx, rand);
+    drawCycle(ctx, prompt);
   } else {
-    drawBarChart(ctx, rand);
+    drawBarChart(ctx, prompt, rand);
   }
 }
 
-function drawTree(ctx: CanvasRenderingContext2D, rand: () => number) {
-  // Root node at top-center, branch down 2 levels
-  const root = { x: W / 2, y: 22 };
-  const level1 = [
-    { x: W * 0.28, y: 60 },
-    { x: W * 0.72, y: 60 },
-  ];
-  const level2 = [
-    { x: W * 0.15, y: 108 },
-    { x: W * 0.38, y: 108 },
-    { x: W * 0.62, y: 108 },
-    { x: W * 0.85, y: 108 },
+function drawTree(ctx: CanvasRenderingContext2D, prompt: string) {
+  const labels = pickLabels(prompt, [
+    "ROOT",
+    "BRANCH1",
+    "BRANCH2",
+    "LEAF A",
+    "LEAF B",
+    "LEAF C",
+    "LEAF D",
+  ]);
+  const nodes = [
+    { x: W / 2, y: 22, w: 84, h: 20, label: labels[0], dark: true },
+    { x: W * 0.28, y: 66, w: 78, h: 20, label: labels[1], dark: false },
+    { x: W * 0.72, y: 66, w: 78, h: 20, label: labels[2], dark: false },
+    { x: W * 0.14, y: 112, w: 68, h: 20, label: labels[3], dark: false },
+    { x: W * 0.37, y: 112, w: 68, h: 20, label: labels[4], dark: false },
+    { x: W * 0.63, y: 112, w: 68, h: 20, label: labels[5], dark: false },
+    { x: W * 0.86, y: 112, w: 68, h: 20, label: labels[6], dark: false },
   ];
 
-  ctx.strokeStyle = "#1a1a1a";
+  ctx.strokeStyle = "#000000";
   ctx.lineWidth = 1.5;
 
-  // Lines root → level1
-  for (const n of level1) {
-    ctx.beginPath(); ctx.moveTo(root.x, root.y + 10);
-    ctx.lineTo(n.x, n.y - 10); ctx.stroke();
+  // Root -> Level 1
+  for (const child of [nodes[1], nodes[2]]) {
+    ctx.beginPath();
+    ctx.moveTo(nodes[0].x, nodes[0].y + 10);
+    ctx.lineTo(child.x, child.y - 10);
+    ctx.stroke();
   }
-  // Lines level1 → level2
-  for (let i = 0; i < level1.length; i++) {
-    for (let j = i * 2; j < i * 2 + 2; j++) {
-      ctx.beginPath(); ctx.moveTo(level1[i].x, level1[i].y + 10);
-      ctx.lineTo(level2[j].x, level2[j].y - 10); ctx.stroke();
-    }
+  // Level 1 -> Level 2
+  for (const [pIdx, cIdx] of [
+    [1, 3],
+    [1, 4],
+    [2, 5],
+    [2, 6],
+  ]) {
+    ctx.beginPath();
+    ctx.moveTo(nodes[pIdx].x, nodes[pIdx].y + 10);
+    ctx.lineTo(nodes[cIdx].x, nodes[cIdx].y - 10);
+    ctx.stroke();
   }
 
-  // Draw nodes
-  for (const n of [root, ...level1, ...level2]) {
-    const w = n === root ? 52 : 44;
-    const h = 18;
-    ctx.strokeRect(n.x - w / 2, n.y - h / 2, w, h);
-    // Deterministic fill pattern using rand
-    if (rand() > 0.6) {
-      ctx.fillStyle = "#555";
-      ctx.fillRect(n.x - w / 2 + 1, n.y - h / 2 + 1, w - 2, h - 2);
-      ctx.fillStyle = "#F4F1EA";
-      ctx.fillText("●", n.x - 4, n.y + 4);
-      ctx.fillStyle = "#1a1a1a";
-    }
+  for (const n of nodes) {
+    ctx.fillStyle = n.dark ? "#111111" : "#F4F1EA";
+    ctx.fillRect(n.x - n.w / 2, n.y - n.h / 2, n.w, n.h);
+    ctx.strokeRect(n.x - n.w / 2, n.y - n.h / 2, n.w, n.h);
+    drawNodeLabel(ctx, n.label, n.x, n.y, n.dark ? "#F4F1EA" : "#000000");
   }
 }
 
-function drawTimeline(ctx: CanvasRenderingContext2D, _prompt: string, rand: () => number) {
-  const y = H / 2;
-  const margin = 40;
+function drawTimeline(
+  ctx: CanvasRenderingContext2D,
+  prompt: string,
+  rand: () => number
+) {
+  const labels = pickLabels(prompt, ["ERA 1", "ERA 2", "ERA 3", "ERA 4", "NOW"]);
+  const y = H / 2 + 16;
+  const margin = 56;
   const steps = 5;
   const stepW = (W - margin * 2) / (steps - 1);
 
   ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(margin, y); ctx.lineTo(W - margin, y); ctx.stroke();
-
-  // Arrow head
+  ctx.strokeStyle = "#000000";
+  ctx.fillStyle = "#000000";
   ctx.beginPath();
-  ctx.moveTo(W - margin, y);
-  ctx.lineTo(W - margin - 8, y - 5);
-  ctx.lineTo(W - margin - 8, y + 5);
-  ctx.closePath(); ctx.fill();
+  ctx.moveTo(margin - 12, y);
+  ctx.lineTo(W - margin + 12, y);
+  ctx.stroke();
+
+  // Arrowhead
+  ctx.beginPath();
+  ctx.moveTo(W - margin + 18, y);
+  ctx.lineTo(W - margin + 8, y - 5);
+  ctx.lineTo(W - margin + 8, y + 5);
+  ctx.closePath();
+  ctx.fill();
 
   for (let i = 0; i < steps; i++) {
     const x = margin + i * stepW;
-    const tall = rand() > 0.5;
+    const tall = i % 2 === 0 || rand() > 0.5;
+    const boxY = y - (tall ? 54 : 36);
     ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(x, y - (tall ? 28 : 16)); ctx.lineTo(x, y + 6); ctx.stroke();
-    ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
-    // tick label box
-    ctx.strokeRect(x - 16, y - (tall ? 48 : 36), 32, 16);
+    ctx.beginPath();
+    ctx.moveTo(x, boxY + 20);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    const w = 62;
+    const h = 20;
+    ctx.fillStyle = "#F4F1EA";
+    ctx.fillRect(x - w / 2, boxY, w, h);
+    ctx.strokeRect(x - w / 2, boxY, w, h);
+    drawNodeLabel(ctx, labels[i], x, boxY + h / 2, "#000000");
   }
 }
 
-function drawFlowchart(ctx: CanvasRenderingContext2D, rand: () => number) {
+function drawFlowchart(ctx: CanvasRenderingContext2D, prompt: string) {
+  const labels = pickLabels(prompt, ["INPUT", "CHECK", "PATH A", "PATH B", "RESULT"]);
   const nodes = [
-    { x: Math.round(W * 0.12), y: H / 2, shape: "rect" as const },
-    { x: Math.round(W * 0.36), y: H / 2, shape: "diamond" as const },
-    { x: Math.round(W * 0.61), y: H / 2 - 32, shape: "rect" as const },
-    { x: Math.round(W * 0.61), y: H / 2 + 32, shape: "rect" as const },
-    { x: Math.round(W * 0.86), y: H / 2, shape: "rect" as const },
+    { x: Math.round(W * 0.11), y: H / 2, shape: "rect" as const, label: labels[0] },
+    { x: Math.round(W * 0.35), y: H / 2, shape: "diamond" as const, label: labels[1] },
+    { x: Math.round(W * 0.62), y: H / 2 - 34, shape: "rect" as const, label: labels[2] },
+    { x: Math.round(W * 0.62), y: H / 2 + 34, shape: "rect" as const, label: labels[3] },
+    { x: Math.round(W * 0.88), y: H / 2, shape: "rect" as const, label: labels[4] },
   ];
 
   ctx.lineWidth = 1.5;
-  ctx.strokeStyle = "#1a1a1a";
-  ctx.fillStyle = "#1a1a1a";
+  ctx.strokeStyle = "#000000";
 
-  // Arrows
-  const arrowPairs: [number, number][] = [[0,1],[1,2],[1,3],[2,4],[3,4]];
+  const arrowPairs: [number, number][] = [
+    [0, 1],
+    [1, 2],
+    [1, 3],
+    [2, 4],
+    [3, 4],
+  ];
   for (const [a, b] of arrowPairs) {
-    const na = nodes[a], nb = nodes[b];
-    ctx.beginPath(); ctx.moveTo(na.x + 28, na.y); ctx.lineTo(nb.x - 28, nb.y); ctx.stroke();
+    const na = nodes[a];
+    const nb = nodes[b];
+    ctx.beginPath();
+    ctx.moveTo(na.x + 32, na.y);
+    ctx.lineTo(nb.x - 32, nb.y);
+    ctx.stroke();
   }
 
   for (const n of nodes) {
     if (n.shape === "rect") {
-      ctx.strokeRect(n.x - 28, n.y - 16, 56, 32);
-      if (rand() > 0.5) {
-        ctx.fillStyle = "#ddd"; ctx.fillRect(n.x - 27, n.y - 15, 54, 30); ctx.fillStyle = "#1a1a1a";
-      }
+      ctx.fillStyle = "#F4F1EA";
+      ctx.fillRect(n.x - 32, n.y - 16, 64, 32);
+      ctx.strokeRect(n.x - 32, n.y - 16, 64, 32);
+      drawNodeLabel(ctx, n.label, n.x, n.y, "#000000");
     } else {
+      ctx.fillStyle = "#F4F1EA";
       ctx.beginPath();
-      ctx.moveTo(n.x, n.y - 20); ctx.lineTo(n.x + 32, n.y);
-      ctx.lineTo(n.x, n.y + 20); ctx.lineTo(n.x - 32, n.y);
-      ctx.closePath(); ctx.stroke();
+      ctx.moveTo(n.x, n.y - 24);
+      ctx.lineTo(n.x + 38, n.y);
+      ctx.lineTo(n.x, n.y + 24);
+      ctx.lineTo(n.x - 38, n.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      drawNodeLabel(ctx, n.label, n.x, n.y, "#000000", "bold 8px monospace");
     }
   }
 }
 
-function drawNetwork(ctx: CanvasRenderingContext2D, _rand: () => number) {
-  const x0 = Math.round(W * 0.12);
-  const x1 = Math.round(W * 0.37);
-  const x2 = Math.round(W * 0.63);
-  const x3 = Math.round(W * 0.88);
+function drawNetwork(ctx: CanvasRenderingContext2D, prompt: string) {
+  const labels = pickLabels(prompt, ["IN", "H1", "H2", "OUT"]);
+  const x0 = Math.round(W * 0.13);
+  const x1 = Math.round(W * 0.38);
+  const x2 = Math.round(W * 0.62);
+  const x3 = Math.round(W * 0.87);
+
   const layers = [
-    [{ x: x0, y: H * 0.3 }, { x: x0, y: H * 0.7 }],
-    [{ x: x1, y: H * 0.2 }, { x: x1, y: H * 0.5 }, { x: x1, y: H * 0.8 }],
-    [{ x: x2, y: H * 0.2 }, { x: x2, y: H * 0.5 }, { x: x2, y: H * 0.8 }],
-    [{ x: x3, y: H * 0.4 }, { x: x3, y: H * 0.65 }],
+    { x: x0, ys: [H * 0.3, H * 0.68], prefix: "I" },
+    { x: x1, ys: [H * 0.22, H * 0.5, H * 0.78], prefix: "A" },
+    { x: x2, ys: [H * 0.22, H * 0.5, H * 0.78], prefix: "B" },
+    { x: x3, ys: [H * 0.36, H * 0.64], prefix: "O" },
   ];
 
-  ctx.lineWidth = 0.8;
-  ctx.strokeStyle = "#666";
-
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = "#555555";
   for (let l = 0; l < layers.length - 1; l++) {
-    for (const a of layers[l]) {
-      for (const b of layers[l + 1]) {
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    for (const ya of layers[l].ys) {
+      for (const yb of layers[l + 1].ys) {
+        ctx.beginPath();
+        ctx.moveTo(layers[l].x, ya);
+        ctx.lineTo(layers[l + 1].x, yb);
+        ctx.stroke();
       }
     }
   }
 
-  ctx.fillStyle = "#1a1a1a";
+  ctx.strokeStyle = "#000000";
+  ctx.lineWidth = 1.5;
   for (const layer of layers) {
-    for (const n of layer) {
-      ctx.beginPath(); ctx.arc(n.x, n.y, 8, 0, Math.PI * 2); ctx.fill();
-    }
+    layer.ys.forEach((ny, idx) => {
+      ctx.fillStyle = "#F4F1EA";
+      ctx.beginPath();
+      ctx.arc(layer.x, ny, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      drawNodeLabel(ctx, `${layer.prefix}${idx + 1}`, layer.x, ny, "#000000", "bold 8px monospace");
+    });
   }
 
-  ctx.fillStyle = "#555";
-  ctx.font = "9px monospace";
-  ctx.fillText("INPUT", x0 - 16, H - 8);
-  ctx.fillText("HIDDEN", x1 - 18, H - 8);
-  ctx.fillText("HIDDEN", x2 - 18, H - 8);
-  ctx.fillText("OUTPUT", x3 - 18, H - 8);
+  drawNodeLabel(ctx, labels[0], x0, H - 9, "#000000", "bold 9px monospace");
+  drawNodeLabel(ctx, labels[1], x1, H - 9, "#000000", "bold 9px monospace");
+  drawNodeLabel(ctx, labels[2], x2, H - 9, "#000000", "bold 9px monospace");
+  drawNodeLabel(ctx, labels[3], x3, H - 9, "#000000", "bold 9px monospace");
 }
 
-function drawCycle(ctx: CanvasRenderingContext2D, _rand: () => number) {
-  const cx = W / 2, cy = H / 2 - 4;
-  const r = 44;
+function drawCycle(ctx: CanvasRenderingContext2D, prompt: string) {
+  const labels = pickLabels(prompt, ["PLAN", "BUILD", "TEST", "LEARN"]);
+  const cx = W / 2;
+  const cy = H / 2;
+  const rx = 115;
+  const ry = 42;
   const steps = 4;
 
   ctx.lineWidth = 1.5;
-  ctx.strokeStyle = "#aaa";
-  ctx.setLineDash([3, 3]);
-  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = "#555555";
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.stroke();
   ctx.setLineDash([]);
-  ctx.strokeStyle = "#1a1a1a";
 
+  ctx.strokeStyle = "#000000";
   for (let i = 0; i < steps; i++) {
     const angle = (i / steps) * Math.PI * 2 - Math.PI / 2;
-    const nx = cx + Math.cos(angle) * r;
-    const ny = cy + Math.sin(angle) * r;
+    const nx = cx + Math.cos(angle) * rx;
+    const ny = cy + Math.sin(angle) * ry;
+    const w = 68;
+    const h = 22;
 
-    ctx.beginPath(); ctx.arc(nx, ny, 14, 0, Math.PI * 2); ctx.stroke();
-
-    // Arrow along the circle
-    const nextAngle = ((i + 1) / steps) * Math.PI * 2 - Math.PI / 2;
-    const mx = cx + Math.cos((angle + nextAngle) / 2) * (r + 4);
-    const my = cy + Math.sin((angle + nextAngle) / 2) * (r + 4);
-    ctx.beginPath(); ctx.arc(mx, my, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#F4F1EA";
+    ctx.fillRect(nx - w / 2, ny - h / 2, w, h);
+    ctx.strokeRect(nx - w / 2, ny - h / 2, w, h);
+    drawNodeLabel(ctx, labels[i], nx, ny, "#000000");
   }
 }
 
-function drawBarChart(ctx: CanvasRenderingContext2D, rand: () => number) {
+function drawBarChart(
+  ctx: CanvasRenderingContext2D,
+  prompt: string,
+  rand: () => number
+) {
+  const labels = pickLabels(prompt, ["KEY 1", "KEY 2", "KEY 3", "KEY 4", "KEY 5", "KEY 6"]);
   const bars = 6;
-  const margin = 40;
-  const baseY = H - 24;
-  const maxH = H - 44;
-  const barW = (W - margin * 2) / bars - 8;
+  const margin = 42;
+  const baseY = H - 22;
+  const maxH = H - 46;
+  const slotW = (W - margin * 2) / bars;
+  const barW = slotW - 14;
 
-  ctx.lineWidth = 1;
-  ctx.strokeStyle = "#1a1a1a";
-  // Axes
-  ctx.beginPath(); ctx.moveTo(margin, 16); ctx.lineTo(margin, baseY); ctx.lineTo(W - margin, baseY); ctx.stroke();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = "#000000";
+  ctx.beginPath();
+  ctx.moveTo(margin, 14);
+  ctx.lineTo(margin, baseY);
+  ctx.lineTo(W - margin, baseY);
+  ctx.stroke();
 
   for (let i = 0; i < bars; i++) {
-    const h = Math.round((0.3 + rand() * 0.65) * maxH);
-    const x = margin + i * ((W - margin * 2) / bars) + 4;
-    ctx.fillStyle = i % 2 === 0 ? "#333" : "#888";
+    const h = Math.round((0.35 + rand() * 0.58) * maxH);
+    const x = margin + i * slotW + 7;
+    ctx.fillStyle = i % 2 === 0 ? "#444444" : "#888888";
     ctx.fillRect(x, baseY - h, barW, h);
+    ctx.strokeRect(x, baseY - h, barW, h);
+    drawNodeLabel(ctx, labels[i], x + barW / 2, baseY + 11, "#000000", "bold 8px monospace");
   }
 }
 
@@ -254,7 +389,6 @@ export default function DiagramCanvas({ prompt }: DiagramCanvasProps) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    // Draw the diagram
     drawDiagram(ctx, prompt);
 
     // Apply Atkinson dithering for the thermal-print look
@@ -265,7 +399,7 @@ export default function DiagramCanvas({ prompt }: DiagramCanvasProps) {
 
   return (
     <div className="mb-1">
-      <p className="font-mono text-xs text-zinc-500 uppercase tracking-widest mb-1">
+      <p className="font-vt text-xs text-zinc-500 uppercase tracking-widest mb-1 leading-none">
         DIAGRAM
       </p>
       <canvas

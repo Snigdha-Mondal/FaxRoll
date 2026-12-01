@@ -123,12 +123,12 @@ causes layout overflow in the `ThermalRoll` export container.
 ---
 
 ## Retro UI Redesign — 1980s Fax Machine Desk
-- [x] R.1 — Warm wooden desk + ~80% centered 1980s beige retro fax machine (`DeskLayout.tsx`, `FaxMachine.tsx`)
-- [x] R.2 — Green LED screen (`FAXROLL` / `DIALING...` / `RECEIVING...` / `COMPLETE`), URL/PDF rocker switch, input slot, `FAX IT` & `DOWNLOAD IT` buttons, Mute toggle
-- [x] R.3 — Bottom-slot `overflow-hidden` diagram-first downward paper feed + `Caveat` / `VT323` fonts (`ADR-002`)
+- [x] R.1 — Centered 16:9 `public/fax-machine.png` stage on wooden desk (`DeskLayout.tsx`, `FaxMachine.tsx`)
+- [x] R.2 — Percentage overlays: LED screen (`FAXROLL` / `DIALING...` / `RECEIVING...` / `COMPLETE`) + `perspective(900px) rotateX(18deg)` sloped control panel (`URL`/`PDF`, input slot, 3D `FAX IT` & `DOWNLOAD IT`, Mute toggle)
+- [x] R.3 — Bottom-slot `overflow-hidden` mask (`top ~74%`, `left ~32%–75%`) + diagram-first feed + crisp node labels in `DiagramCanvas.tsx` + `Caveat`/`VT323` fonts (`ADR-002`)
 - [x] R.4 — Angled resting pose (`-6deg`) + click-to-straighten (`0deg`) reading modal (`PaperExitSlot.tsx`)
-- [x] R.5 — Vitest suite (`retroFaxUI.test.tsx` + `overflow.pbt.test.tsx`) passes (79/79)
-- [ ] R.6 — Browser verification of bottom-slot feed, diagram-first emergence, and click-to-straighten modal
+- [x] R.5 — Vitest suite (`retroFaxUI.test.tsx` + `overflow.pbt.test.tsx`) passes (80/80)
+- [ ] R.6 — Browser verification & fine-tuning of overlay alignment on `localhost:3000`
 
 ---
 

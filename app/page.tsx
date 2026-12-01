@@ -4,6 +4,7 @@ import { useState, useRef } from "react";
 import DeskLayout from "@/components/DeskLayout";
 import FaxMachine from "@/components/FaxMachine";
 import InputPanel from "@/components/InputPanel";
+import MuteToggle from "@/components/MuteToggle";
 import ExportButton from "@/components/ExportButton";
 import PaperExitSlot from "@/components/PaperExitSlot";
 import { TOTAL_ROLL_STEPS } from "@/components/ThermalRoll";
@@ -146,13 +147,25 @@ export default function Home() {
       <FaxMachine
         status={status}
         errorMessage={errorMsg}
-        muted={muted}
-        onMuteToggle={handleMuteToggle}
-        onReset={handleReset}
         controls={
           <InputPanel
             status={status}
             onFax={handleFax}
+            headerExtras={
+              <>
+                {(status === "done" || status === "error") && (
+                  <button
+                    type="button"
+                    onClick={handleReset}
+                    className="font-mono text-[clamp(8px,0.72vw,11px)] font-bold tracking-wider uppercase px-2 py-0.5 rounded-[2px] border bg-[#ede5cf] border-[#82775c] text-zinc-800 shadow-[0_2px_0_#756a50] hover:bg-[#f5eedc] active:translate-y-[1px] active:shadow-none transition-all"
+                    data-testid="reset-button"
+                  >
+                    RESET
+                  </button>
+                )}
+                <MuteToggle muted={muted} onToggle={handleMuteToggle} />
+              </>
+            }
             secondaryAction={
               <ExportButton
                 targetRef={exportRollRef}
