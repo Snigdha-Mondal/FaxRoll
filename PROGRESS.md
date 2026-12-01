@@ -4,9 +4,9 @@
 
 ## Status
 
-**Current phase**: 8 — Vercel Deploy & Demo Polish 🔒 (Phases 5–7 implemented & verified locally)  
+**Current phase**: Retro Fax Machine UI Redesign (complete locally, ready for browser verification & Vercel deploy)  
 **Last session**: 2026-12-01  
-**Build**: 🟢 `tsc --noEmit` clean, `vitest run` 76/76 pass (9 test files), `npm run build` clean  
+**Build**: 🟢 `tsc --noEmit` clean, `vitest run` 79/79 pass (10 test files)  
 **Blocking issues**: Chrome DevTools remote debugging unavailable locally; Vercel CLI/deploy requires user confirmation & Vercel auth
 
 ---
@@ -42,6 +42,12 @@
   - Enabled `esbuild: { jsx: "automatic" }` in `vitest.config.ts`
   - Added `__tests__/overflow.pbt.test.tsx` (`fast-check` PBT: 120 arbitrary valid contracts mounted in `ThermalRoll`, 50 max-length boundary contracts, 300 invalid contract rejections — all fit `≤ 927px` / A4 `≤ 297mm`)
   - Verified `tsc --noEmit` (0 errors) and `vitest run` (**76/76 pass across 9 test files**, including `normalizeContract` clamping in `lib/validateContract.ts` and Gemini JSON-mode + retry in `app/api/summarize/route.ts`)
+- [x] **Retro 1980s Fax Machine UI Redesign**:
+  - Updated `app/layout.tsx`, `tailwind.config.ts`, and `DeskLayout.tsx` with a warm wooden desk surface, centered ~80% retro fax stage, and Google Fonts `Caveat` + `VT323` (documented in `docs/adr/ADR-002-handwritten-retro-fonts.md`)
+  - Built `components/FaxMachine.tsx` (CSS + SVG molded beige FX-84 chassis, coiled handset cradle, green segmented LED screen, recessed URL/PDF input slot with drag-and-drop, `FAX IT` + `DOWNLOAD IT` + `AUDIO ON`/`MUTED` controls, and dedicated bottom paper-exit chute)
+  - Built `components/PaperExitSlot.tsx` for bottom-slot `overflow-hidden` diagram-first emergence, `-6deg` angled resting pose on desk, click-to-straighten (`0deg`) reading modal, and offscreen upright A4 export target
+  - Updated `RollHeader.tsx` (`VT323`) and `TitleBlock.tsx` / `SummaryBlock.tsx` / `TakeawayList.tsx` (`Caveat`) while preserving 1-page `656px × 927px` bounds
+  - Added `__tests__/retroFaxUI.test.tsx` (3 tests) and updated `__tests__/overflow.pbt.test.tsx` (79/79 total tests pass)
 - [x] **Phase 8 Prep**:
   - Created `README.md` with description, tech stack, setup, and verification commands
   - Audited tracked files (`git ls-files .kiro LICENSE .env*`): `.kiro/` and `LICENSE` tracked, `.env.local` excluded

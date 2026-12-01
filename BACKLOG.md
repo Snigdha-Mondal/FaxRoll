@@ -117,8 +117,18 @@ causes layout overflow in the `ThermalRoll` export container.
 - [x] 7.1 — Write PBT: generate arbitrary valid `SummaryContract` values within spec limits
 - [x] 7.2 — Mount `ThermalRoll` in jsdom container, extract rendered text, measure height
 - [x] 7.3 — Assert rendered height ≤ 927px (`scrollHeight <= clientHeight`) for every generated contract
-- [x] 7.4 — Run suite: record pass count in `PROGRESS.md` (75/75 pass across 9 test files)
+- [x] 7.4 — Run suite: record pass count in `PROGRESS.md` (79/79 pass across 10 test files)
 - [ ] 7.5 — Commit Phase 7 changes
+
+---
+
+## Retro UI Redesign — 1980s Fax Machine Desk
+- [x] R.1 — Warm wooden desk + ~80% centered 1980s beige retro fax machine (`DeskLayout.tsx`, `FaxMachine.tsx`)
+- [x] R.2 — Green LED screen (`FAXROLL` / `DIALING...` / `RECEIVING...` / `COMPLETE`), URL/PDF rocker switch, input slot, `FAX IT` & `DOWNLOAD IT` buttons, Mute toggle
+- [x] R.3 — Bottom-slot `overflow-hidden` diagram-first downward paper feed + `Caveat` / `VT323` fonts (`ADR-002`)
+- [x] R.4 — Angled resting pose (`-6deg`) + click-to-straighten (`0deg`) reading modal (`PaperExitSlot.tsx`)
+- [x] R.5 — Vitest suite (`retroFaxUI.test.tsx` + `overflow.pbt.test.tsx`) passes (79/79)
+- [ ] R.6 — Browser verification of bottom-slot feed, diagram-first emergence, and click-to-straighten modal
 
 ---
 

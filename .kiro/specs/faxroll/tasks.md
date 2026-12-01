@@ -82,8 +82,17 @@ Status: [ ] not started, [x] done, [~] in progress.
 - [x] 7.1 fast-check PBT: generate valid SummaryContracts
 - [x] 7.2 Mount ThermalRoll, measure rendered height
 - [x] 7.3 Assert scrollHeight <= clientHeight (<= 927px)
-- [x] 7.4 Run suite, record pass count (75/75 pass)
+- [x] 7.4 Run suite, record pass count (79/79 pass)
 - [ ] 7.5 Commit Phase 7 changes
+
+## Retro UI Redesign — 1980s Fax Machine Desk
+
+- [x] R.1 Warm wooden desk + ~80% centered 1980s beige fax machine (`DeskLayout`, `FaxMachine`)
+- [x] R.2 Green LED screen + URL/PDF switch + input slot + `FAX IT` / `DOWNLOAD IT` / Mute controls
+- [x] R.3 Bottom-slot `overflow-hidden` diagram-first feed + `Caveat` / `VT323` fonts (`ADR-002`)
+- [x] R.4 Angled `-6deg` resting pose + click-to-straighten `0deg` reading modal (`PaperExitSlot`)
+- [x] R.5 Vitest verification (`79/79` pass across 10 test files)
+- [ ] R.6 Browser verification of full retro UI flow
 
 ## Phase 8 — Deploy & Polish 🔒
 

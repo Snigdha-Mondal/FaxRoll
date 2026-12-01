@@ -26,7 +26,8 @@ const validContractArb: fc.Arbitrary<SummaryContract> = fc.record({
 /**
  * Computes conservative worst-case rendered height (px) inside the 656x927
  * ThermalRoll container (p-6 = 24px padding -> 608px inner content width).
- * Accounts for monospaced wrapping with [overflow-wrap:anywhere] and CSS line-heights.
+ * Accounts for VT323 header + Caveat handwritten body wrapping with
+ * [overflow-wrap:anywhere] and CSS line-heights.
  */
 function computeRenderedHeightPx(
   titleText: string,
@@ -37,15 +38,15 @@ function computeRenderedHeightPx(
     Math.max(1, Math.ceil(text.length / charsPerLine));
 
   const containerPaddingY = 48; // p-6 top + bottom
-  const headerHeight = 54; // RollHeader (2 lines + pb-2 + mb-3)
-  const titleHeight = 26 + wrapLines(titleText, 68) * 18; // label + mb-2 + text-sm
-  const summaryHeight = 26 + wrapLines(summaryText, 78) * 20; // label + mb-2 + text-xs leading-relaxed
+  const headerHeight = 46; // VT323 RollHeader (2 lines + pb-1.5 + mb-2.5)
+  const titleHeight = 24 + wrapLines(titleText, 68) * 22; // label + mb-2 + Caveat text-lg
+  const summaryHeight = 24 + wrapLines(summaryText, 76) * 18; // label + mb-2 + Caveat 15px
   const takeawaysBody = takeawayTexts.reduce(
-    (sum, t) => sum + wrapLines(t, 74) * 17,
+    (sum, t) => sum + wrapLines(t, 74) * 18,
     0
   );
-  const takeawaysHeight = 28 + Math.max(0, takeawayTexts.length - 1) * 4 + takeawaysBody;
-  const diagramHeight = 174; // pt-2 + label + 140px fixed canvas + borders
+  const takeawaysHeight = 26 + Math.max(0, takeawayTexts.length - 1) * 2 + takeawaysBody;
+  const diagramHeight = 172; // pt-2 + label + 140px fixed canvas + borders
 
   return (
     containerPaddingY +

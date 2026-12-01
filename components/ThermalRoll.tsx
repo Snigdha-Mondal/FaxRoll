@@ -8,7 +8,7 @@ import SummaryBlock from "./SummaryBlock";
 import TakeawayList from "./TakeawayList";
 import DiagramCanvas from "./DiagramCanvas";
 
-/** Total reveal steps: header(1) + title(1) + summary(1) + 7 takeaways + diagram(1) */
+/** Total feed steps: diagram(1) + 7 takeaways(2..8) + summary(9) + title(10) + header(11) */
 export const TOTAL_ROLL_STEPS = 11;
 
 /** Export sheet dimensions matching A4 ratio (210:297 -> 656x927, <= 297mm). */
@@ -18,54 +18,44 @@ export const ROLL_HEIGHT_PX = 927;
 interface ThermalRollProps {
   contract: SummaryContract;
   revealed?: boolean;
-  /** Progressive reveal count (1..11). Defaults to all steps visible. */
+  /** Optional line visibility count (defaults to all steps visible). */
   visibleSteps?: number;
 }
 
 /**
- * The thermal paper roll.
- * Fixed-height A4-proportioned export container with overflow:hidden enforces
- * the 1-page guarantee. forwardRef allows ExportButton to capture with html2canvas.
+ * The strict 1-page thermal fax sheet.
+ * Top-to-bottom layout: VT323 header -> handwritten title -> overview ->
+ * 7 handwritten takeaways -> Atkinson-dithered diagram at the bottom.
+ * Fixed 656x927 dimensions with overflow:hidden enforce the 1-page A4 guarantee.
  */
 const ThermalRoll = forwardRef<HTMLDivElement, ThermalRollProps>(
   ({ contract, revealed = true, visibleSteps = TOTAL_ROLL_STEPS }, ref) => {
-    const isComplete = visibleSteps >= TOTAL_ROLL_STEPS;
-    const visibleTakeaways = Math.max(0, visibleSteps - 3);
-    const partialHeight = Math.min(
-      ROLL_HEIGHT_PX,
-      Math.max(120, Math.round((visibleSteps / TOTAL_ROLL_STEPS) * ROLL_HEIGHT_PX))
-    );
+    const showAll = visibleSteps >= TOTAL_ROLL_STEPS;
 
     return (
-      <div className="w-full overflow-x-auto rounded-sm shadow-[inset_0_2px_8px_rgba(0,0,0,0.6)] bg-zinc-800 p-2">
-        <div
-          ref={ref}
-          data-testid="thermal-roll"
-          className={[
-            "bg-paper mx-auto overflow-hidden transition-all duration-200",
-            revealed ? "opacity-100" : "opacity-0",
-          ].join(" ")}
-          style={{
-            width: `${ROLL_WIDTH_PX}px`,
-            minHeight: isComplete ? `${ROLL_HEIGHT_PX}px` : `${partialHeight}px`,
-            maxHeight: `${ROLL_HEIGHT_PX}px`,
-          }}
-        >
-          <div className="p-6 h-full flex flex-col">
-            {visibleSteps >= 1 && <RollHeader />}
-            {visibleSteps >= 2 && <TitleBlock title={contract.title} />}
-            {visibleSteps >= 3 && <SummaryBlock summary={contract.summary} />}
-            {visibleSteps >= 4 && (
-              <TakeawayList
-                takeaways={contract.takeaways}
-                visibleCount={visibleTakeaways}
-              />
-            )}
-            {visibleSteps >= TOTAL_ROLL_STEPS && (
-              <div className="mt-auto pt-2">
-                <DiagramCanvas prompt={contract.diagramPrompt} />
-              </div>
-            )}
+      <div
+        ref={ref}
+        data-testid="thermal-roll"
+        className={[
+          "bg-paper text-zinc-900 overflow-hidden shadow-[0_14px_30px_rgba(0,0,0,0.45)] border border-[#d6cfbe] transition-opacity duration-200",
+          revealed ? "opacity-100" : "opacity-0",
+        ].join(" ")}
+        style={{
+          width: `${ROLL_WIDTH_PX}px`,
+          minHeight: `${ROLL_HEIGHT_PX}px`,
+          maxHeight: `${ROLL_HEIGHT_PX}px`,
+        }}
+      >
+        <div className="p-6 h-full flex flex-col">
+          <RollHeader />
+          <TitleBlock title={contract.title} />
+          <SummaryBlock summary={contract.summary} />
+          <TakeawayList
+            takeaways={contract.takeaways}
+            visibleCount={showAll ? 7 : 7}
+          />
+          <div className="mt-auto pt-2">
+            <DiagramCanvas prompt={contract.diagramPrompt} />
           </div>
         </div>
       </div>
