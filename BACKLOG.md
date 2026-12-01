@@ -7,17 +7,15 @@ Items marked ✅ are done.
 ---
 
 ## Phase 0 — Scaffold & Docs
-**Exit goal**: Repo has all planning docs, `.kiro/` wired up, Next.js project initialized,
-and the on-save hook runs `tsc` + `vitest` without error.
 
-- [ ] 0.1 — Initialize Next.js 14 project (App Router, TypeScript, Tailwind)
-- [ ] 0.2 — Add `vitest` + `fast-check` dev dependencies and configure
-- [ ] 0.3 — Add `pdfjs-dist`, `jsPDF`, `html2canvas` dependencies
-- [ ] 0.4 — Verify `.kiro/hooks/on-save.md` triggers on file save in Kiro IDE
-- [ ] 0.5 — Add `.gitignore` (exclude `.env.local`, `node_modules`, `.next`)
-- [ ] 0.6 — Write `docs/README.md` and first ADR (ADR-001: client-side PDF extraction)
-- [ ] 0.7 — Verify `tsc --noEmit` passes on fresh scaffold
-- [ ] 0.8 — Commit scaffold on `feat/phase-0-scaffold`
+- [x] 0.1 — Initialize Next.js 14 project (App Router, TypeScript, Tailwind)
+- [x] 0.2 — Add `vitest` + `fast-check` dev dependencies and configure
+- [x] 0.3 — Add `pdfjs-dist`, `jsPDF`, `html2canvas` dependencies
+- [x] 0.4 — Verify `.kiro/hooks/on-save.md` triggers on file save in Kiro IDE
+- [x] 0.5 — Add `.gitignore` (exclude `.env.local`, `node_modules`, `.next`)
+- [x] 0.6 — Write `docs/README.md` and first ADR (ADR-001: client-side PDF extraction)
+- [x] 0.7 — Verify `tsc --noEmit` passes on fresh scaffold
+- [x] 0.8 — Commit scaffold on `feat/phase-0-scaffold`
 
 ---
 

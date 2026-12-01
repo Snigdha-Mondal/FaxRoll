@@ -7,14 +7,14 @@ Status: [ ] not started, [x] done, [~] in progress.
 
 ## Phase 0 — Scaffold & Docs
 
-- [ ] 0.1 Initialize Next.js 14 (App Router, TypeScript, Tailwind)
-- [ ] 0.2 Add vitest + fast-check dev dependencies
-- [ ] 0.3 Add pdfjs-dist, jsPDF, html2canvas
-- [ ] 0.4 Verify .kiro/hooks on-save hook fires in Kiro IDE
-- [ ] 0.5 Add .gitignore
-- [ ] 0.6 Write docs/README.md + ADR-001
-- [ ] 0.7 Verify tsc --noEmit passes on scaffold
-- [ ] 0.8 Commit feat/phase-0-scaffold
+- [x] 0.1 Initialize Next.js 14 (App Router, TypeScript, Tailwind)
+- [x] 0.2 Add vitest + fast-check dev dependencies
+- [x] 0.3 Add pdfjs-dist, jsPDF, html2canvas
+- [x] 0.4 Verify .kiro/hooks on-save hook fires in Kiro IDE
+- [x] 0.5 Add .gitignore
+- [x] 0.6 Write docs/README.md + ADR-001
+- [x] 0.7 Verify tsc --noEmit passes on scaffold
+- [x] 0.8 Commit feat/phase-0-scaffold
 
 ## Phase 1 — Static Thermal-Roll UI
 
