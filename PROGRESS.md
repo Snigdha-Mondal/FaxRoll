@@ -4,9 +4,9 @@
 
 ## Status
 
-**Current phase**: 4 — Client-Side PDF Extraction  
+**Current phase**: 5 — Full Happy Path  
 **Last session**: 2026-12-01  
-**Build**: 🟢 `tsc --noEmit` clean, `vitest run` 47/47 pass  
+**Build**: 🟢 `tsc --noEmit` clean, `vitest run` 59/59 pass  
 **Blocking issues**: None
 
 ---
@@ -25,20 +25,18 @@
 - [x] LICENSE (MIT) added
 - [x] .env.example added
 - [x] docs/README.md and docs/adr/ initialized
-- [x] **Phase 3 complete** — URL fetch + Gemini summarize API routes
-  - `POST /api/fetch-url`: real fetch, HTML strip, 10s timeout, 8000-char truncation
-  - `POST /api/summarize`: Gemini 1.5-flash, structured prompt, server-side validation
-  - Full happy path wired in page.tsx: dial runs with fetch, handshake runs with Gemini
-  - `tsc --noEmit` ✅ clean
-  - `vitest run` ✅ 47/47 pass
-  - Committed on `feat/phase-3-api-routes` (0fe3e48)
-  - **Browser verification needed**: `npm run dev` → paste Wikipedia URL → confirm Tudor (or other) summary appears
+- [x] **Phase 4 complete** — client-side PDF extraction with pdfjs-dist
+  - Dynamic import, CDN worker, 10 MB guard, type guard, 8000-char truncation
+  - Full PDF path wired in page.tsx
+  - `tsc --noEmit` ✅ clean, `vitest run` ✅ 59/59 pass
+  - Committed on `feat/phase-4-pdf-extraction` (dba1874)
+  - **Browser verification needed**: upload a PDF → confirm summary appears
 
 ---
 
 ## Next
 
-Start Phase 4: build `lib/pdfExtractor.ts` with `pdfjs-dist` (client-side, dynamic import), wire into `InputPanel`, add 10 MB guard and 8000-char truncation.
+Start Phase 5: wire the full animated roll (line-by-line reveal), real Atkinson dithering on DiagramCanvas, loading states, error state, and "Fax Another" reset.
 
 ---
 
