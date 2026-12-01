@@ -9,6 +9,7 @@ import StatusText, { type FaxStatus } from "@/components/StatusText";
 import type { SummaryContract } from "@/types/summaryContract";
 import { validateContract } from "@/lib/validateContract";
 import { getSoundEngine, resetSoundEngine } from "@/lib/soundEngine";
+import { extractPdfText } from "@/lib/pdfExtractor";
 
 // Lines of content for tick pacing during RECEIVING state
 const CONTENT_LINES = 8;
@@ -63,8 +64,10 @@ export default function Home() {
         }
         plainText = data.text;
       } else {
-        // PDF extraction happens in Phase 4; use placeholder for now
-        throw new Error("PDF extraction arrives in Phase 4. Paste a URL for now.");
+        // Phase 4: client-side PDF extraction via pdfjs-dist
+        const result = await extractPdfText(input.file);
+        if (!result.ok) throw new Error(result.error);
+        plainText = result.text;
       }
 
       await dialPromise;
