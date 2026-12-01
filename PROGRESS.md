@@ -4,9 +4,9 @@
 
 ## Status
 
-**Current phase**: 1 — Static Thermal-Roll UI  
+**Current phase**: 2 — Sound Engine  
 **Last session**: 2026-11-30  
-**Build**: 🟢 `tsc --noEmit` passes, `vitest run` 3/3 tests pass  
+**Build**: 🟢 `tsc --noEmit` clean, `vitest run` 20/20 pass  
 **Blocking issues**: None
 
 ---
@@ -25,16 +25,19 @@
 - [x] LICENSE (MIT) added
 - [x] .env.example added
 - [x] docs/README.md and docs/adr/ initialized
-- [x] **Phase 0 complete** — Next.js 14.2.35 scaffold, Tailwind, Vitest, all deps installed
+- [x] **Phase 1 complete** — full static thermal-roll UI renders in browser
+  - DeskLayout, ThermalRoll, RollHeader, TitleBlock, TakeawayList, DiagramCanvas (placeholder)
+  - InputPanel (URL + PDF modes), MuteToggle (UI-only), StatusText
+  - validateContract lib (server + client)
   - `tsc --noEmit` ✅ clean
-  - `vitest run` ✅ 3/3 tests pass
-  - Committed on `feat/phase-0-scaffold` (5336fa6)
+  - `vitest run` ✅ 20/20 tests pass
+  - Committed on `feat/phase-1-static-ui` (74da257)
 
 ---
 
 ## Next
 
-Start Phase 1, task 1.1: build the `DeskLayout` component (charcoal `#141518` background, centered fax slot).
+Start Phase 2: build the `SoundEngine` module (DTMF dial tones → handshake chirp → line ticks), all synthesized via Web Audio API, then wire `MuteToggle` to it.
 
 ---
 
@@ -59,8 +62,8 @@ None yet.
 
 ## Notes for Next Session
 
-Start at: `AGENTS.md` → `ENGINEERING_PLAYBOOK.md` → this file → `BACKLOG.md` Phase 1.
+Start at: `AGENTS.md` → `ENGINEERING_PLAYBOOK.md` → this file → `BACKLOG.md` Phase 2.
 
-Phase 0 is done and committed (`feat/phase-0-scaffold`, 5336fa6). Start Phase 1 task 1.1:
-build `DeskLayout` component. The app currently renders a bare "FaxRoll — scaffold OK"
-placeholder at `localhost:3000`. Phase 1 replaces that with the full static UI.
+Phase 1 done (`feat/phase-1-static-ui`, 74da257). The app shows the full static UI at
+`localhost:3000` — dark desk, thermal roll with hardcoded demo contract, URL/PDF input.
+Phase 2: build `lib/soundEngine.ts` using Web Audio API only. Wire MuteToggle.
