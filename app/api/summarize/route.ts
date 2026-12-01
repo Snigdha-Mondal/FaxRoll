@@ -1,31 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import { validateContract } from "@/lib/validateContract";
+import { normalizeContract, validateContract } from "@/lib/validateContract";
 
 const PROMPT_TEMPLATE = (text: string) => `You are an expert document summarizer creating a dense, information-rich cheat sheet. Return ONLY valid JSON with no markdown, no code fences, no explanation.
 
 Schema:
 {
-  "title": "<document title, max 80 characters>",
-  "summary": "<a dense, information-packed paragraph overview of the entire document, max 400 characters>",
+  "title": "<document title, max 75 characters>",
+  "summary": "<a dense, information-packed paragraph overview of the entire document, max 360 characters>",
   "takeaways": [
-    "<detailed key point 1, max 200 characters>",
-    "<detailed key point 2, max 200 characters>",
-    "<detailed key point 3, max 200 characters>",
-    "<detailed key point 4, max 200 characters>",
-    "<detailed key point 5, max 200 characters>",
-    "<detailed key point 6, max 200 characters>",
-    "<detailed key point 7, max 200 characters>"
+    "<detailed key point 1, max 185 characters>",
+    "<detailed key point 2, max 185 characters>",
+    "<detailed key point 3, max 185 characters>",
+    "<detailed key point 4, max 185 characters>",
+    "<detailed key point 5, max 185 characters>",
+    "<detailed key point 6, max 185 characters>",
+    "<detailed key point 7, max 185 characters>"
   ],
-  "diagramPrompt": "<one-line description of a simple diagram that best illustrates the topic, max 80 characters>",
+  "diagramPrompt": "<short 4-8 word diagram label, e.g. 'Tudor dynasty family tree', STRICTLY max 65 characters>",
   "pageCount": 1
 }
 
 Rules:
 - Exactly 7 takeaways. Never fewer, never more.
-- Make each takeaway as detailed and informative as possible within 200 characters.
-- The summary paragraph should be dense with facts, dates, and names.
-- Every string field must fit within its character limit.
+- Make each takeaway dense and informative within 185 characters.
+- The summary paragraph should be dense with facts, dates, and names within 360 characters.
+- Keep diagramPrompt concise (max 65 characters).
 - pageCount is always the number 1.
 - Return only the JSON object. No explanation, no markdown, no code fences.
 
@@ -59,39 +59,49 @@ export async function POST(req: NextRequest) {
 
   try {
     const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: "gemini-flash-lite-latest" });
+    const model = genAI.getGenerativeModel({
+      model: "gemini-flash-lite-latest",
+      generationConfig: {
+        responseMimeType: "application/json",
+        temperature: 0.3,
+      },
+    });
 
-    const result = await model.generateContent(PROMPT_TEMPLATE(text.slice(0, 8000)));
-    const raw = result.response.text().trim();
+    const prompt = PROMPT_TEMPLATE(text.slice(0, 8000));
+    let lastError = "Summarization failed. Please try again.";
 
-    // Strip markdown code fences if Gemini adds them despite instructions
-    const cleaned = raw
-      .replace(/^```json\s*/i, "")
-      .replace(/^```\s*/i, "")
-      .replace(/\s*```$/i, "")
-      .trim();
+    // Attempt up to 2 times in case Gemini returns malformed JSON or wrong takeaway count
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const result = await model.generateContent(prompt);
+      const raw = result.response.text().trim();
 
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(cleaned);
-    } catch {
-      console.error("Gemini returned non-JSON:", cleaned.slice(0, 200));
-      return NextResponse.json(
-        { error: "AI returned an unreadable response. Please try again." },
-        { status: 500 }
-      );
+      const cleaned = raw
+        .replace(/^```json\s*/i, "")
+        .replace(/^```\s*/i, "")
+        .replace(/\s*```$/i, "")
+        .trim();
+
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(cleaned);
+      } catch {
+        console.error("Gemini returned non-JSON:", cleaned.slice(0, 200));
+        lastError = "AI returned an unreadable response. Please try again.";
+        continue;
+      }
+
+      const normalized = normalizeContract(parsed);
+      const validation = validateContract(normalized);
+      if (!validation.ok) {
+        console.error("Contract validation failed:", validation.error, parsed);
+        lastError = `AI response did not meet format requirements: ${validation.error}`;
+        continue;
+      }
+
+      return NextResponse.json(validation.contract);
     }
 
-    const validation = validateContract(parsed);
-    if (!validation.ok) {
-      console.error("Contract validation failed:", validation.error, parsed);
-      return NextResponse.json(
-        { error: `AI response did not meet format requirements: ${validation.error}` },
-        { status: 500 }
-      );
-    }
-
-    return NextResponse.json(validation.contract);
+    return NextResponse.json({ error: lastError }, { status: 500 });
   } catch (err) {
     console.error("Gemini API error:", err);
     return NextResponse.json(

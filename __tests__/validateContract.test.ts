@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validateContract } from "@/lib/validateContract";
+import { normalizeContract, validateContract } from "@/lib/validateContract";
 
 describe("validateContract", () => {
   const valid = {
@@ -79,5 +79,26 @@ describe("validateContract", () => {
       ...valid,
       takeaways: ["a","b","c","d","e","f","A".repeat(200)],
     }).ok).toBe(true);
+  });
+
+  it("normalizeContract clamps overlong diagramPrompt/summary/title/takeaways to LIMITS", () => {
+    const overlong = {
+      ...valid,
+      title: "Title ".repeat(20),
+      summary: "Summary word ".repeat(40),
+      takeaways: Array.from({ length: 7 }, () => "Takeaway detail ".repeat(18)),
+      diagramPrompt: "Timeline showing all five Tudor monarchs and their major reigns in detail",
+    };
+    const normalized = normalizeContract(overlong);
+    const result = validateContract(normalized);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.contract.title.length).toBeLessThanOrEqual(80);
+      expect(result.contract.summary.length).toBeLessThanOrEqual(400);
+      expect(result.contract.diagramPrompt.length).toBeLessThanOrEqual(80);
+      for (const t of result.contract.takeaways) {
+        expect(t.length).toBeLessThanOrEqual(200);
+      }
+    }
   });
 });

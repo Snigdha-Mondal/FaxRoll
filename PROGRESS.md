@@ -6,7 +6,7 @@
 
 **Current phase**: 8 — Vercel Deploy & Demo Polish 🔒 (Phases 5–7 implemented & verified locally)  
 **Last session**: 2026-12-01  
-**Build**: 🟢 `tsc --noEmit` clean, `vitest run` 75/75 pass (9 test files), `npm run build` clean  
+**Build**: 🟢 `tsc --noEmit` clean, `vitest run` 76/76 pass (9 test files), `npm run build` clean  
 **Blocking issues**: Chrome DevTools remote debugging unavailable locally; Vercel CLI/deploy requires user confirmation & Vercel auth
 
 ---
@@ -41,7 +41,7 @@
 - [x] **Phase 7 — Property-Based Tests (1-Page Guarantee)**:
   - Enabled `esbuild: { jsx: "automatic" }` in `vitest.config.ts`
   - Added `__tests__/overflow.pbt.test.tsx` (`fast-check` PBT: 120 arbitrary valid contracts mounted in `ThermalRoll`, 50 max-length boundary contracts, 300 invalid contract rejections — all fit `≤ 927px` / A4 `≤ 297mm`)
-  - Verified `tsc --noEmit` (0 errors) and `vitest run` (**75/75 pass across 9 test files**)
+  - Verified `tsc --noEmit` (0 errors) and `vitest run` (**76/76 pass across 9 test files**, including `normalizeContract` clamping in `lib/validateContract.ts` and Gemini JSON-mode + retry in `app/api/summarize/route.ts`)
 - [x] **Phase 8 Prep**:
   - Created `README.md` with description, tech stack, setup, and verification commands
   - Audited tracked files (`git ls-files .kiro LICENSE .env*`): `.kiro/` and `LICENSE` tracked, `.env.local` excluded

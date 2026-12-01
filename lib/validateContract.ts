@@ -5,6 +5,38 @@ export type ValidationResult =
   | { ok: true; contract: SummaryContract }
   | { ok: false; error: string };
 
+function clampText(value: string, maxLen: number): string {
+  const trimmed = value.trim();
+  if (trimmed.length <= maxLen) return trimmed;
+  const cut = trimmed.slice(0, maxLen - 3);
+  const lastSpace = cut.lastIndexOf(" ");
+  const base = lastSpace > Math.floor(maxLen * 0.6) ? cut.slice(0, lastSpace) : cut;
+  return `${base.trimEnd()}...`;
+}
+
+/**
+ * Normalizes minor LLM length overruns on string fields before strict validation,
+ * preserving structural/type checks (e.g. exact 7 takeaways, pageCount === 1).
+ */
+export function normalizeContract(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
+  const r = raw as Record<string, unknown>;
+  return {
+    ...r,
+    title: typeof r.title === "string" ? clampText(r.title, LIMITS.title) : r.title,
+    summary: typeof r.summary === "string" ? clampText(r.summary, LIMITS.summary) : r.summary,
+    takeaways: Array.isArray(r.takeaways)
+      ? r.takeaways.map((t) =>
+          typeof t === "string" ? clampText(t, LIMITS.takeaway) : t
+        )
+      : r.takeaways,
+    diagramPrompt:
+      typeof r.diagramPrompt === "string"
+        ? clampText(r.diagramPrompt, LIMITS.diagramPrompt)
+        : r.diagramPrompt,
+  };
+}
+
 export function validateContract(raw: unknown): ValidationResult {
   if (!raw || typeof raw !== "object") {
     return { ok: false, error: "Response is not an object" };
