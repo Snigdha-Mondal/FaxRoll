@@ -1,4 +1,4 @@
-[https://raw.githubusercontent.com/Snigdha-Mondal/FaxRoll/main/docs/images/faxroll-thumbnail.gif]
+![faxroll-thumbnail](https://raw.githubusercontent.com/Snigdha-Mondal/FaxRoll/main/docs/images/faxroll-thumbnail.gif)
 
 # FaxRoll
 
