@@ -1,63 +1,63 @@
 "use client";
 
-import { useState, useRef } from "react";
-import DeskLayout from "@/components/DeskLayout";
-import FaxMachine from "@/components/FaxMachine";
-import InputPanel from "@/components/InputPanel";
-import MuteToggle from "@/components/MuteToggle";
-import ExportButton from "@/components/ExportButton";
-import PaperExitSlot from "@/components/PaperExitSlot";
-import { TOTAL_ROLL_STEPS } from "@/components/ThermalRoll";
+import { useState, useRef, useCallback } from "react";
+import dynamic from "next/dynamic";
 import type { FaxStatus } from "@/components/StatusText";
 import type { SummaryContract } from "@/types/summaryContract";
 import { validateContract } from "@/lib/validateContract";
 import { getSoundEngine, resetSoundEngine } from "@/lib/soundEngine";
 import { extractPdfText } from "@/lib/pdfExtractor";
+import { exportThermalRollToPdf, buildPdfFilename } from "@/lib/exportPDF";
+
+// Dynamically import the Three.js scene — avoids SSR and splits the ~600 KB bundle
+const FaxMachine3D = dynamic(() => import("@/components/FaxMachine3D"), {
+  ssr: false,
+  loading: () => (
+    <div className="w-screen h-screen bg-[#1a1008] flex items-center justify-center">
+      <p className="font-mono text-xs text-zinc-600 tracking-widest">LOADING 3D SCENE...</p>
+    </div>
+  ),
+});
+
+const TICK_STEPS = 10;
 
 export default function Home() {
   const [status, setStatus] = useState<FaxStatus>("idle");
   const [contract, setContract] = useState<SummaryContract | null>(null);
-  const [visibleSteps, setVisibleSteps] = useState<number>(0);
   const [muted, setMuted] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | undefined>();
   const faxingRef = useRef(false);
   const runIdRef = useRef(0);
-  const exportRollRef = useRef<HTMLDivElement>(null);
+
+  // A hidden div used as the html2canvas export target
+  const exportDivRef = useRef<HTMLDivElement>(null);
 
   function handleMuteToggle() {
     const engine = getSoundEngine();
-    if (muted) {
-      engine.unmute();
-      setMuted(false);
-    } else {
-      engine.mute();
-      setMuted(true);
-    }
+    if (muted) { engine.unmute(); setMuted(false); }
+    else { engine.mute(); setMuted(true); }
   }
 
-  async function handleFax(
+  const handleFax = useCallback(async (
     input: { type: "url"; url: string } | { type: "pdf"; file: File }
-  ) {
+  ) => {
     if (faxingRef.current) return;
     faxingRef.current = true;
     const runId = ++runIdRef.current;
 
     setContract(null);
-    setVisibleSteps(0);
     setErrorMsg(undefined);
 
     const engine = getSoundEngine();
-    engine.init(); // must be called from a user gesture
-    if (muted) engine.mute();
-    else engine.unmute();
+    engine.init();
+    if (muted) engine.mute(); else engine.unmute();
 
     try {
-      // ── Step 1: DIALING — extract plain text ──────────────────────────
+      // ── Step 1: DIALING ───────────────────────────────────────────────
       setStatus("dialing");
       const dialPromise = engine.dialSequence();
 
       let plainText: string;
-
       if (input.type === "url") {
         const res = await fetch("/api/fetch-url", {
           method: "POST",
@@ -65,12 +65,9 @@ export default function Home() {
           body: JSON.stringify({ url: input.url }),
         });
         const data = (await res.json()) as { text?: string; error?: string };
-        if (!res.ok || !data.text) {
-          throw new Error(data.error ?? "Could not fetch that URL.");
-        }
+        if (!res.ok || !data.text) throw new Error(data.error ?? "Could not fetch that URL.");
         plainText = data.text;
       } else {
-        // Client-side PDF extraction via pdfjs-dist
         const result = await extractPdfText(input.file);
         if (!result.ok) throw new Error(result.error);
         plainText = result.text;
@@ -79,7 +76,7 @@ export default function Home() {
       await dialPromise;
       if (runIdRef.current !== runId) return;
 
-      // ── Step 2: CONNECTING — call Gemini ─────────────────────────────
+      // ── Step 2: CONNECTING — call Gemini ──────────────────────────────
       setStatus("connecting");
       const handshakePromise = engine.handshake();
 
@@ -97,95 +94,111 @@ export default function Home() {
       await handshakePromise;
       if (runIdRef.current !== runId) return;
 
-      // Validate client-side before rendering
       const validation = validateContract(sumData);
-      if (!validation.ok) {
-        throw new Error(`Received malformed summary: ${validation.error}`);
-      }
+      if (!validation.ok) throw new Error(`Malformed summary: ${validation.error}`);
 
-      // ── Step 3: RECEIVING — bottom-slot diagram-first line-by-line feed ─
-      setContract(validation.contract);
+      // ── Step 3: RECEIVING — ticks while 3D paper feeds ────────────────
       setStatus("receiving");
-      for (let step = 1; step <= TOTAL_ROLL_STEPS; step++) {
+      setContract(validation.contract);
+
+      for (let i = 0; i < TICK_STEPS; i++) {
         if (runIdRef.current !== runId) return;
-        setVisibleSteps(step);
         engine.tick();
-        await new Promise<void>((r) => setTimeout(r, 190));
+        await new Promise<void>((r) => setTimeout(r, 220));
       }
 
       if (runIdRef.current !== runId) return;
       setStatus("done");
     } catch (err) {
       if (runIdRef.current !== runId) return;
-      setErrorMsg(
-        err instanceof Error ? err.message : "Something went wrong. Try again."
-      );
+      setErrorMsg(err instanceof Error ? err.message : "Something went wrong.");
       setStatus("error");
     } finally {
-      if (runIdRef.current === runId) {
-        faxingRef.current = false;
-      }
+      if (runIdRef.current === runId) faxingRef.current = false;
     }
-  }
+  }, [muted]);
 
-  function handleReset() {
+  const handleExport = useCallback(async () => {
+    if (!contract || !exportDivRef.current) return;
+    try {
+      await exportThermalRollToPdf(
+        exportDivRef.current,
+        buildPdfFilename(contract.title)
+      );
+    } catch (e) {
+      console.error("PDF export failed:", e);
+    }
+  }, [contract]);
+
+  const handleReset = useCallback(() => {
     runIdRef.current += 1;
     faxingRef.current = false;
     resetSoundEngine();
     setMuted(false);
     setStatus("idle");
     setContract(null);
-    setVisibleSteps(0);
     setErrorMsg(undefined);
-  }
-
-  const showPaper =
-    (status === "receiving" || status === "done") && contract !== null;
+  }, []);
 
   return (
-    <DeskLayout>
-      <FaxMachine
+    <>
+      {/* Full-viewport 3D scene */}
+      <FaxMachine3D
         status={status}
         errorMessage={errorMsg}
-        controls={
-          <InputPanel
-            status={status}
-            onFax={handleFax}
-            headerExtras={
-              <>
-                {(status === "done" || status === "error") && (
-                  <button
-                    type="button"
-                    onClick={handleReset}
-                    className="font-mono text-[clamp(8px,0.72vw,11px)] font-bold tracking-wider uppercase px-2 py-0.5 rounded-[2px] border bg-[#ede5cf] border-[#82775c] text-zinc-800 shadow-[0_2px_0_#756a50] hover:bg-[#f5eedc] active:translate-y-[1px] active:shadow-none transition-all"
-                    data-testid="reset-button"
-                  >
-                    RESET
-                  </button>
-                )}
-                <MuteToggle muted={muted} onToggle={handleMuteToggle} />
-              </>
-            }
-            secondaryAction={
-              <ExportButton
-                targetRef={exportRollRef}
-                title={contract?.title}
-                disabled={status !== "done" || !contract}
-              />
-            }
-          />
-        }
-        paperSlot={
-          showPaper ? (
-            <PaperExitSlot
-              contract={contract}
-              status={status}
-              visibleSteps={visibleSteps}
-              exportRef={exportRollRef}
-            />
-          ) : null
-        }
+        contract={contract}
+        muted={muted}
+        onMuteToggle={handleMuteToggle}
+        onFax={handleFax}
+        onExport={handleExport}
+        onReset={handleReset}
       />
-    </DeskLayout>
+
+      {/*
+        Hidden A4 export target — rendered off-screen, captured by html2canvas.
+        This preserves the existing exportPDF.ts pipeline unchanged.
+      */}
+      {contract && (
+        <div
+          ref={exportDivRef}
+          data-testid="export-target"
+          style={{
+            position: "fixed",
+            top: "-9999px",
+            left: "-9999px",
+            width: "656px",
+            height: "927px",
+            overflow: "hidden",
+            backgroundColor: "#F4F1EA",
+            fontFamily: "monospace",
+            padding: "36px",
+            boxSizing: "border-box",
+          }}
+        >
+          {/* Minimal text render for PDF — same content as 3D paper texture */}
+          <div style={{ borderBottom: "1px solid #ccc", paddingBottom: 8, marginBottom: 8 }}>
+            <div style={{ fontSize: 10, color: "#666", fontFamily: "monospace" }}>
+              TO: STUDENT &nbsp;|&nbsp; FROM: FAXROLL &nbsp;|&nbsp; PAGE 1 OF 1
+            </div>
+          </div>
+          <div style={{ fontSize: 16, fontWeight: "bold", fontFamily: "monospace", marginBottom: 10, color: "#111" }}>
+            {contract.title}
+          </div>
+          <div style={{ fontSize: 10, color: "#888", fontFamily: "monospace", marginBottom: 4, textTransform: "uppercase", letterSpacing: 2 }}>OVERVIEW</div>
+          <div style={{ fontSize: 11, fontFamily: "monospace", color: "#555", marginBottom: 10, lineHeight: 1.5, borderLeft: "2px solid #ccc", paddingLeft: 8 }}>
+            {contract.summary}
+          </div>
+          <div style={{ fontSize: 10, color: "#888", fontFamily: "monospace", marginBottom: 6, textTransform: "uppercase", letterSpacing: 2 }}>KEY TAKEAWAYS</div>
+          <ol style={{ margin: 0, padding: 0, listStyle: "none" }}>
+            {contract.takeaways.map((t, i) => (
+              <li key={i} style={{ display: "flex", gap: 6, marginBottom: 6, fontFamily: "monospace", fontSize: 11, color: "#222", lineHeight: 1.4 }}>
+                <span style={{ color: "#aaa", minWidth: 16 }}>{i + 1}.</span>
+                <span>{t}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </>
   );
 }
