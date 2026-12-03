@@ -6,7 +6,7 @@
 
 **Current phase**: Phase 8 — Deploy & Polish  
 **Last session**: 2026-12-03  
-**Build**: 🟢 `tsc --noEmit` clean, `vitest run` 133/133 pass (16 test files), `next build` succeeds
+**Build**: 🟢 `tsc --noEmit` clean, `vitest run` 147/147 pass (18 test files), `next build` succeeds
 **Blocking issues**: None — requires Vercel deploy + `GEMINI_API_KEY` in Vercel env (🔒 user action)
 
 ---
@@ -93,6 +93,12 @@
   3. **Return path**: the focus/return pose moved out of the animation loop into `lib/paperFocus.ts` (`applyFocusPose`, +1.15 Y / +0.65 Z sine arc, same code both directions). Sweeping that function against the machine's side profile showed the sheet never enters the machine from the default view, even without the arc. The arc only matters from other angles (side-on: 4 intersecting frames without it, 0 with it), and from behind or very close the reading spot itself can overlap the machine. What actually looked like "passing through the buttons" was the on-panel HTML controls reappearing on top of the sheet the moment `Esc` was pressed. Fixes: the controls stay hidden until the sheet has landed (`paperAway`), and while the sheet is away it renders on top (`depthTest` off) so no geometry can cut through it from any camera angle.
   - **Evidence**: `tsc --noEmit` exit 0; `vitest run` **133/133 across 16 files** (new: `paperFocus` 9 tests including a geometric sweep over 4 camera angles in both directions that fails without the arc, `exportPDF` exact-colour/paint-order/placement, `paperTexture` natural height); production `next build` succeeds. Headless Chrome on `localhost:3002` (isolated copy, real Gemini flow): PDF was `1 / 1` pages, fill operator `0.9569 0.9451 0.9176 rg` present, every sampled page, text-area and mindmap-area pixel exactly `244 241 234` (was `245 242 235` on the page), mindmap about 10mm below the last takeaway, takeaway 7 fully visible. During a real `Esc` return the controls read `hidden` for the first frames and `visible` once landed.
   - **Not verified**: a 3D return frame captured in flight with the sheet drawn over the machine (the harness stalled on focus in the last run); my own mid-flight frames are from an earlier run before `depthTest` was changed. Real GPU at 60 fps is still untested (T.10).
+- [x] **PDF "Summarization failed" report** (`lib/geminiError.ts`, `app/api/summarize/route.ts`):
+  - **Reproduced?** No. The reporter's file (12-page chemistry slides, 843 KB) extracts to 5,077 clean characters (no control characters or bad surrogates). Posting that exact text to the real route in an isolated copy returned `200` with a valid 5-branch mindmap 3 times out of 3. So the PDF content and extraction are not the cause.
+  - **Likely cause (not proven)**: the generic message only comes from the route's `catch`, which means Gemini threw, and the old route did not retry a thrown error at all (only bad-JSON answers were retried). A single transient `503`/`429` therefore failed the whole request with no retry and no explanation. I could not read the failing request's server log, so I can't confirm which error it was.
+  - **Fix**: `classifyGeminiError` maps upstream errors to a kind, HTTP status, safe user message and retry flag (rate limit/quota, overloaded, bad key, missing model, blocked content, network). The route now retries transient errors (up to 2 upstream failures, 3 attempts total) and returns the specific message instead of the generic one. Raw errors are only logged server-side; tests assert the key and raw text are never sent to the client.
+  - **Evidence**: `tsc --noEmit` exit 0; `vitest run` **147/147 across 18 files** (new: 7 classifier tests, 7 route tests covering normal, 503-retry-then-success, repeated 429, bad key not retried, blocked content, malformed-JSON retry, no key leak).
+  - **Next time it fails**: the message on the machine will now say which of these it was, and the `next dev` terminal logs `Gemini <kind> (attempt n)` with the raw error.
 ---
 
 ## Next

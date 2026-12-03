@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { normalizeContract, validateContract } from "@/lib/validateContract";
+import { classifyGeminiError } from "@/lib/geminiError";
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const PROMPT_TEMPLATE = (text: string) => `You are an expert document summarizer creating a dense, information-rich cheat sheet. Return ONLY valid JSON with no markdown, no code fences, no explanation.
 
@@ -80,11 +83,25 @@ export async function POST(req: NextRequest) {
 
     const prompt = PROMPT_TEMPLATE(text.slice(0, 8000));
     let lastError = "Summarization failed. Please try again.";
+    let lastStatus = 500;
+    let upstreamFailures = 0;
 
-    // Attempt up to 2 times in case Gemini returns malformed JSON or wrong takeaway count
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const result = await model.generateContent(prompt);
-      const raw = result.response.text().trim();
+    // Up to 3 attempts: a bad/short-count JSON answer and a transient Gemini error
+    // (429/5xx/network) are both worth one more try. Non-transient errors stop at once.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      let raw: string;
+      try {
+        const result = await model.generateContent(prompt);
+        raw = result.response.text().trim();
+      } catch (err) {
+        const c = classifyGeminiError(err);
+        console.error(`Gemini ${c.kind} (attempt ${attempt + 1}):`, err);
+        lastError = c.message;
+        lastStatus = c.status;
+        if (!c.retryable || ++upstreamFailures >= 2) break;
+        await sleep(700 * (attempt + 1));
+        continue;
+      }
 
       const cleaned = raw
         .replace(/^```json\s*/i, "")
@@ -98,6 +115,7 @@ export async function POST(req: NextRequest) {
       } catch {
         console.error("Gemini returned non-JSON:", cleaned.slice(0, 200));
         lastError = "AI returned an unreadable response. Please try again.";
+        lastStatus = 502;
         continue;
       }
 
@@ -106,18 +124,17 @@ export async function POST(req: NextRequest) {
       if (!validation.ok) {
         console.error("Contract validation failed:", validation.error, parsed);
         lastError = `AI response did not meet format requirements: ${validation.error}`;
+        lastStatus = 502;
         continue;
       }
 
       return NextResponse.json(validation.contract);
     }
 
-    return NextResponse.json({ error: lastError }, { status: 500 });
+    return NextResponse.json({ error: lastError }, { status: lastStatus });
   } catch (err) {
-    console.error("Gemini API error:", err);
-    return NextResponse.json(
-      { error: "Summarization failed. Please try again." },
-      { status: 500 }
-    );
+    const c = classifyGeminiError(err);
+    console.error("Summarize route error:", err);
+    return NextResponse.json({ error: c.message }, { status: c.status });
   }
 }
