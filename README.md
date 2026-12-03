@@ -1,3 +1,5 @@
+[https://raw.githubusercontent.com/Snigdha-Mondal/FaxRoll/main/docs/images/faxroll-thumbnail.gif]
+
 # FaxRoll
 
 **Fax it. Learn it.**
