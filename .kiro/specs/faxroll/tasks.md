@@ -100,12 +100,21 @@ Status: [ ] not started, [x] done, [~] in progress.
 - [x] T.3 `SummaryContract` rendered to an offscreen canvas (Atkinson-dithered diagram) as the paper `CanvasTexture`
 - [x] T.4 Fix 1: paper hidden until RECEIVING, flat at `y = 0.045`, clipped inside the machine, feeds `z 0.1 -> 2.35` with `rotation.z -> -0.08`, diagram edge first (`lib/paperPose.ts`)
 - [x] T.5 Fix 2: default camera distance `4.1`, elevation `0.50`, look-at `(0, 0.7, 0.8)`; machine fills 63% of viewport height
-- [x] T.6 Fix 3: hemisphere + directional light, wall `#3d2e22`, desk `#d89b52`, body `#eadbc0`; `FAX IT #ea580c` / `DOWNLOAD IT #15803d` 3D buttons with labelled top faces wired to the real handlers
+- [x] T.6 Fix 3: hemisphere + directional light, wall `#3d2e22`, desk `#d89b52`, body `#eadbc0`; `FAX IT #ea580c` / `DOWNLOAD IT #15803d` 3D buttons with labelled top faces wired to the real handlers (the 3D buttons were later replaced by the on-panel controls, T.14)
 - [x] T.7 Fix 4: click-to-straighten at 2.4 in front of the camera, 85% viewport height, never below the desk; Esc / click outside returns it
 - [x] T.8 `__tests__/paperPose.test.ts` (20 tests); full suite 100/100; `tsc --noEmit` clean
 - [x] T.9 Headless Chrome run at 1280x720 against the real Gemini flow: feed, rest, read, Esc, re-read, click outside
-- [ ] T.10 Real-browser check at 60 fps on `localhost:3000`, including a click on each 3D button and an orbit drag (user)
+- [ ] T.10 Real-browser check at 60 fps on `localhost:3000`, including typing or autofill into the on-panel input, trackpad/touch orbit and every key (user)
 - [ ] T.11 Labels on the 3D paper diagram; replace the generic bar-chart fallback with something tied to the content
+- [x] T.12 Detailed hardware modelled on `public/fax-machine.png`: bevelled `ExtrudeGeometry` housing with dark seam grooves, speaker grille, roll trough with two vertical flanges, arched handset on a cradle, helical coiled cord onto the desk (`lib/faxMachineModel.ts`)
+- [x] T.13 Warm retro office room: dark vertical paneling above a trim rail, blue-grey band, oak desk, cream `#e8d9bc` body, brighter studio lighting
+- [x] T.14 Top HUD bar removed; controls pinned to the sloped panel as an HTML overlay warped by a CSS `matrix3d` homography (`lib/projectOverlay.ts`): URL/PDF switch, sound switch, input slot, `FAX IT` / `DOWNLOAD IT` / `FAX ANOTHER` keys with press states
+- [x] T.15 `↺ RESET VIEW` pill at `fixed bottom-5 right-5 z-30`
+- [x] T.16 Default camera distance 3.3, elevation 0.70, look-at (0, 1.35, 1.0): machine 76% of viewport height; framing measured on real vertices, not bounding-box corners
+- [x] T.17 Tests: `faxMachineModel` (17), `projectOverlay` (6), framing; suite 123/123; headless Chrome with real mouse events through the warp
+- [x] T.18 PDF filename fixed (it was saved as `faxroll-faxroll-...pdf`)
+- [ ] T.19 Put the dithered sheet (with the diagram) into the PDF and shrink the ~9.7 MB file (`app/page.tsx` export div is text-only; `addImage` has no compression)
+- [ ] T.20 Larger body text on the sheet texture so it reads at 720p (`lib/paperTexture.ts`)
 
 ## Phase 8 — Deploy & Polish 🔒
 

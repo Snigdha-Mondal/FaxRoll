@@ -5,8 +5,8 @@
 ## Status
 
 **Current phase**: Phase 8 — Deploy & Polish  
-**Last session**: 2026-12-02  
-**Build**: 🟢 `tsc --noEmit` clean, `vitest run` 100/100 pass (11 test files)  
+**Last session**: 2026-12-03  
+**Build**: 🟢 `tsc --noEmit` clean, `vitest run` 123/123 pass (13 test files)  
 **Blocking issues**: None — requires Vercel deploy + `GEMINI_API_KEY` in Vercel env (🔒 user action)
 
 ---
@@ -73,6 +73,14 @@
   4. **Read mode**: sheet moves to 2.4 in front of the camera, scaled to 85% of viewport height, facing the camera; a per-frame clamp keeps its lowest point at or above `y = 0.045`; orbit is disabled while reading; Esc or a click outside returns it; orbit drags no longer register as clicks.
   - Also fixed: sRGB tagging on all `CanvasTexture`s; removed deprecated `THREE.Clock` and `PCFSoftShadowMap` (both log warnings in `three@0.187.0`); a UTF-8 double-encoding bug I introduced while assembling the file (`🔊`, `·`, `…` were garbled) was repaired.
   - **Evidence**: `tsc --noEmit` exit 0; `vitest run` 100/100 (20 new tests assert: `y = 0.045 > 0` for every progress, no corner below the desk, `z 0.1 → 2.35`, `rotation.z → -0.08`, diagram edge exits first, sheet clipped inside the body at start and clear of it at rest, read scale = 85% at distance 2.4, default-camera framing). Headless Chrome (1280×720, real Gemini call on `https://en.wikipedia.org/wiki/Fax`) walked the full flow with zero console warnings or errors: feed from the slot, rest on the desk, click paper → read, Esc → return, click paper → read, click outside → return. Resting and post-click-outside frames were byte-identical; read-mode sheet spanned y 54→666 of 720 (85%).
+- [x] **Detailed hardware + controls on the machine** (`lib/faxMachineModel.ts`, `lib/projectOverlay.ts`, `lib/paperTexture.ts`, `components/FaxMachine3D.tsx`; modelled on `public/fax-machine.png`):
+  1. **Hardware**: housing is a bevelled `ExtrudeGeometry` of the machine's side profile (lower band with the paper slit, lip, 22° control panel, 54° LED step, top deck) with dark seam grooves (plinth line, lip shadow line, panel/step creases, side trim lines, inset rectangle on the panel); speaker grille of 9 horizontal slats at the top-left; roll trough with two thin vertical flanges holding the white roll; arched, welded-smooth handset on two posts in a tray on the right; thick coiled cord (`TubeGeometry` along a 30-turn helix wound around a draped path) from the left wall onto the desk. Room: dark vertical paneling above a red-brown rail, blue-grey band below, warm oak desk; cream `#e8d9bc` body.
+  2. **Controls on the machine**: the top HUD bar is gone. A 720×196 px HTML overlay is warped every frame with a CSS `matrix3d` (homography from the four projected corners of the panel's control region) so it sits on the sloped panel below the LED window. It holds: LCD readout (status or the error message), URL/PDF rocker switch, input slot (native `<input type=url>` or PDF picker), sound on/off rocker, and `FAX IT` / `DOWNLOAD IT` / `FAX ANOTHER` keys with a visible edge that squashes when pressed. It fades out while reading and hides when the panel turns edge-on. The old raycasted 3D buttons were removed (the overlay replaces them).
+  3. **`↺ RESET VIEW`**: `fixed bottom-5 right-5 z-30` cream pill, charcoal border, hover and press states.
+  4. **Framing**: default camera distance `3.3`, elevation `0.70`, look-at `(0, 1.35, 1.0)`. Measured on every vertex of the machine body: **76% of the viewport height, 55% of the width**, 4% clear above, 20% of desk in front of the slot, panel faces the camera at 0.89, about 18% of the resting sheet in frame.
+  5. **Unchanged behaviour**: slit paper feed (`FEED`), skewed rest pose, click-to-read, `soundEngine`, `pdfExtractor`, PDF export.
+  - Also fixed: the PDF was saved as `faxroll-faxroll-….pdf` (`page.tsx` passed an already-built filename into a function that builds it); paper uses a Lambert material (no specular haze); hint pill moved to the bottom-left so it no longer covers the resting sheet; `LIGHT_SCALE` 2.0 → 1.45 (cream was washing out to pale yellow).
+  - **Evidence**: `tsc --noEmit` exit 0; `vitest run` 123/123 (new: 17 model tests for bounds, slit height/width, panel tilt and plate placement, control-region rectangle and aspect, LED above controls, grille slat count, flanges bracket the roll, handset arch and dog-bone width, cord start/drape/never below the desk/helix; 6 projection tests for the homography corners, diagonal-intersection centre, affine fallback, matrix3d slot order; the framing test now measures real vertices). Headless Chrome on an isolated copy of the project, real mouse events and a real Gemini call: no old HUD in the DOM; reset button 20 px from the corner at z-30; `elementFromPoint` at each control's centre returns that control through the warp (URL/PDF rocker, sound rocker, URL input, `FAX IT`, `DOWNLOAD IT`, `FAX ANOTHER`); typing into the input worked; feed, rest, `DOWNLOAD IT` wrote a 1-page PDF named `faxroll-history-and-capabilities-of-fax-technology.pdf`; read mode hid the overlay and Esc restored it; an orbit drag kept the overlay pinned (upside-down from behind, as a real surface would be) without toggling read mode; `RESET VIEW` restored it; zero console warnings or errors.
 
 ---
 
@@ -99,15 +107,22 @@
 | 2026-12-02 | Camera `phi` treated as elevation above the horizontal | Reading it as the polar angle from vertical gives a near top-down view (61° elevation), not "slightly higher" than the old 23° |
 | 2026-12-02 | Light intensities multiplied by `LIGHT_SCALE = 2.0` | Three r155+ removed the legacy x PI factor, so your 0.85 / 1.0 render ~3x dimmer than intended. A full PI clipped the desk and cream body, 2.0 does not |
 | 2026-12-02 | `PCFShadowMap` instead of `PCFSoftShadowMap` | `three@0.187.0` removed `PCFSoftShadowMap` (logs a warning and substitutes `PCFShadowMap`) |
+| 2026-12-03 | Controls are an HTML overlay warped by CSS `matrix3d`, not `CSS3DRenderer` or canvas-drawn buttons | Keeps native inputs (typing, paste, file picker, focus, accessibility) and plain React state, adds no dependency, and the homography is unit-tested. Cost: the overlay is flat HTML on top of the canvas, so it can't be occluded by 3D geometry (it fades out in read mode and when the panel turns edge-on) |
+| 2026-12-03 | Removed the raycasted 3D `FAX IT` / `DOWNLOAD IT` buttons | They would sit under the new on-panel controls and duplicate them |
+| 2026-12-03 | Default camera moved to distance `3.3`, elevation `0.70` (40°), look-at `(0, 1.35, 1.0)` | Your 75–80% target is now reachable (76% of the height on the real silhouette). 40° faces the panel squarely (0.89), which keeps the on-panel controls legible, and shows the top deck as in the reference photo. My first estimate for the new machine used bounding-box corners (76% × 67%) and overstated what the screenshot showed (about 72% × 52%), so framing is now measured on the machine's real vertices |
+| 2026-12-03 | `LIGHT_SCALE` 2.0 → 1.45; paper uses `MeshLambertMaterial` | With the extra front fill, 2.0 washed the cream plastic out to pale yellow; a specular term hazed the small text on the sheet |
 
 ---
 
 ## Known Issues
 
-- 3D scene was verified in headless Chrome with a software WebGL renderer (~7 fps). The frame-time cap in the animation loop (`dt <= 0.05`) therefore ran animations at about a third of real time there; at 60 fps the cap never triggers. A real-browser check at `localhost:3000` is still outstanding (tasks.md T.10). PDF download was not exercised in the browser.
-- At the default camera only about half of the resting sheet is on screen (header, title, overview, first takeaways); the diagram end is below the frame until you click the sheet to read it. Trade-off recorded in the Decisions Log.
+- 3D scene was verified in headless Chrome with a software WebGL renderer (~7 fps). The frame-time cap in the animation loop (`dt <= 0.05`) therefore ran animations at about a third of real time there; at 60 fps the cap never triggers. A real-browser check on your own `npm run dev` is still outstanding (tasks.md T.10): real GPU, trackpad/touch orbit, and typing with an IME or autofill into the on-panel input.
+- Several `next dev` instances share this project's `.next` folder (one was already running on 3000 and another on 3001 before I started). That corrupted the webpack cache during testing (`Restoring pack … failed`, then `/api/fetch-url` returning 404). If the dev server misbehaves, stop all of them and delete `.next` before restarting. The OneDrive location also makes cache writes flaky.
+- At the default camera only about 18% of the resting sheet is on screen (its header end); the diagram end is below the frame until you click the sheet to read it. The machine was prioritised at 76% of the viewport height. Trade-off recorded in the Decisions Log.
+- At 1280×720 the sheet's body text is about 7 px on screen in read mode (11 px on the texture). It is crisp enough at 1080p but hard to read at 720p. Larger fonts in `lib/paperTexture.ts` would fix it (the diagram area has spare room).
+- The exported PDF is about 9.7 MB for one page (`lib/exportPDF.ts` calls `addImage` without a compression argument, so the PNG is probably embedded uncompressed; passing `"FAST"` is the likely fix, untested), and it contains the title, overview and takeaways but **not the diagram**: the hidden export div in `app/page.tsx` is text-only, not the dithered sheet shown on screen. Neither was introduced today, both were found while testing the download.
+- The 3D handset is a simplified contoured shape, not a copy of the photo's long handset, and it lies along the top deck rather than running down onto the panel.
 - The diagram on the 3D paper has no labels, and any prompt that does not contain a known keyword falls back to a generic bar chart that does not relate to the content. The earlier "crisp labels" requirement is not met on the 3D paper (the old CSS `DiagramCanvas` had labels; `FaxMachine3D`'s own diagram helper does not). Not part of the four fixes, logged as T.11.
-- The top status line ("TRANSMISSION COMPLETE") overlaps the top of the paper roll in the default view.
 - Sandbox blocks creating `.git/*.lock` files (`Permission denied`), so git commits/branches should be run by the user outside the sandbox (or with explicit permission).
 
 ---
@@ -116,11 +131,14 @@
 
 Start at: `AGENTS.md` → `ENGINEERING_PLAYBOOK.md` → this file → `BACKLOG.md` Phase 8.
 
-Three.js scene fixes are in (see the "Three.js scene fixes" entry). Tunable constants live in `lib/paperPose.ts` (`FEED`, `READ`, `DEFAULT_VIEW`) and `LIGHT_SCALE` in `FaxMachine3D.tsx`. To trade machine size for a fully visible resting sheet, set `DEFAULT_VIEW` to distance `5.6`, elevation `0.52`, target `(0, 0.3, 1.0)` (machine ~48% of height, whole sheet visible) and update the framing test in `__tests__/paperPose.test.ts`.
+Hardware + on-machine controls are in (see "Detailed hardware + controls on the machine"). Where things live: machine geometry and its dimensions in `lib/faxMachineModel.ts` (DOM-free, unit-tested); overlay projection maths in `lib/projectOverlay.ts`; paper feed/read/camera constants in `lib/paperPose.ts` (`FEED`, `READ`, `DEFAULT_VIEW`); the controls markup, scene and lighting (`LIGHT_SCALE`) in `components/FaxMachine3D.tsx`. The overlay's pixel size (`OVERLAY_SIZE`) fixes the aspect of the on-panel control region, so changing one means checking the other (a test covers it).
 
-Run `npm run dev` and check in a real browser (60 fps):
-1. Dark scene loads, machine fills about two thirds of the window, orbit drag works
-2. Paste a Wikipedia URL, click FAX IT (HUD or the orange 3D button) → dial tones, paper slides out of the bottom slit onto the desk, diagram edge first
-3. Click the sheet → it stands up facing the camera; Esc or click outside returns it
-4. Click DOWNLOAD IT (HUD or the green 3D button) → PDF saves
-5. Next: add labels to the 3D diagram (T.11), `git push origin main`, then deploy to Vercel (Phase 8.1 🔒)
+To see more of the resting sheet, pull the camera back: edit `DEFAULT_VIEW` and the thresholds in the "default camera framing" test. A bigger machine costs resting-sheet visibility (76% of the height leaves ~18% of the sheet in frame).
+
+Run your own `npm run dev` (stop any older ones first, they share `.next`) and check in a real browser at 60 fps:
+1. Machine fills about three quarters of the window height, controls sit on the sloped panel below the green window, nothing floats at the top of the screen
+2. Type or paste a URL into the slot, press the orange `FAX IT` key → dial tones, readout and green window change, paper slides out of the bottom slit
+3. Flip URL/PDF and sound switches; press and hold a key to see it squash
+4. Click the sheet → it stands up facing the camera and the controls fade; Esc or a click outside returns it
+5. `DOWNLOAD IT` saves a PDF; `FAX ANOTHER` resets; drag to orbit (controls stay on the panel), `↺ RESET VIEW` returns
+6. Next: diagram labels (T.11), PDF diagram + size, `git push origin main`, then deploy to Vercel (Phase 8.1 🔒)

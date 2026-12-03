@@ -62,3 +62,19 @@ html2canvas, pdfjs-dist, @google/generative-ai.
   The chosen view favours a large machine; the full sheet is one click away in read mode. Switching views is a one-line change to `DEFAULT_VIEW`.
 - **Lighting**: Three r155+ removed the legacy x PI light scaling. Light intensities are multiplied by `LIGHT_SCALE = 2.0` (a full PI clipped the warm desk and cream body).
 - **Shadows**: `PCFSoftShadowMap` was removed in `three@0.187.0`; `PCFShadowMap` is used.
+
+## Addendum 2026-12-03: detailed hardware and controls on the machine
+
+The numbers in the 2026-12-02 camera table describe the first, simpler machine and are superseded by this section.
+
+- **Model**: `lib/faxMachineModel.ts` builds the machine without touching the DOM, so tests can measure it. The housing is a bevelled `ExtrudeGeometry` of the machine's side profile (bevel pulled inward with `bevelOffset`, so the silhouette and the front face at `z = 1.0` are exact). Seam grooves are thin dark strips; the grille, roll flanges, handset cradle and the coiled cord (a `TubeGeometry` along a helix wound around a draped base curve) follow `public/fax-machine.png`.
+- **Controls on the machine**: the HTML overlay is warped each frame by a CSS `matrix3d`. The four corners of the panel's control region are projected through the Three.js camera and a homography (`lib/projectOverlay.ts`) maps the overlay's fixed 720×196 px box onto that screen quad. Options considered:
+
+  | Option | Verdict |
+  |---|---|
+  | `CSS3DRenderer` (second renderer layered under or over the canvas) | Needs a second render loop and its camera must be kept in sync; no gain for one flat panel |
+  | Buttons and inputs drawn on a canvas texture | Loses native typing, paste, autofill, file picker, focus and accessibility |
+  | **HTML overlay + projected `matrix3d`** (chosen) | Native controls and React state, no new dependency, maths unit-tested. Limitation: it is flat HTML above the canvas, so 3D geometry cannot occlude it; it fades out in read mode and hides when the panel is edge-on |
+
+- **Framing** is now measured on the machine's real vertices, not bounding-box corners (which overstated the fill). Default view: distance 3.3, elevation 0.70, look-at (0, 1.35, 1.0): 76% of the viewport height, 55% of the width, panel facing the camera at 0.89, about 18% of the resting sheet in frame.
+- The raycasted 3D `FAX IT` / `DOWNLOAD IT` buttons were removed; the on-panel controls replace them.

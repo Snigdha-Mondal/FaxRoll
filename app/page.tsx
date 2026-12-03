@@ -7,7 +7,7 @@ import type { SummaryContract } from "@/types/summaryContract";
 import { validateContract } from "@/lib/validateContract";
 import { getSoundEngine, resetSoundEngine } from "@/lib/soundEngine";
 import { extractPdfText } from "@/lib/pdfExtractor";
-import { exportThermalRollToPdf, buildPdfFilename } from "@/lib/exportPDF";
+import { exportThermalRollToPdf } from "@/lib/exportPDF";
 
 // Dynamically import the Three.js scene — avoids SSR and splits the ~600 KB bundle
 const FaxMachine3D = dynamic(() => import("@/components/FaxMachine3D"), {
@@ -121,10 +121,8 @@ export default function Home() {
   const handleExport = useCallback(async () => {
     if (!contract || !exportDivRef.current) return;
     try {
-      await exportThermalRollToPdf(
-        exportDivRef.current,
-        buildPdfFilename(contract.title)
-      );
+      // exportThermalRollToPdf builds the "faxroll-<slug>.pdf" filename from the title itself
+      await exportThermalRollToPdf(exportDivRef.current, contract.title);
     } catch (e) {
       console.error("PDF export failed:", e);
     }

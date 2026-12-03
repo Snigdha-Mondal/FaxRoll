@@ -44,14 +44,17 @@ export const READ = {
 
 /**
  * Default camera: distance and elevation (radians above the horizontal) around
- * a look-at point. Chosen so the machine fills about two thirds of a 16:9
- * viewport with the roll top clear of the HUD bar and the desk visible in front
- * of the slot. See ADR-003 for the trade-off against showing the whole sheet.
+ * a look-at point. Chosen so the machine fills about three quarters of a 16:9
+ * viewport (about 76% of the height), the panel faces the camera
+ * squarely (about 0.89) so the on-panel controls stay legible, and the top deck
+ * (roll, grille, handset) is visible, as in the reference photo. The resting
+ * sheet is then only partly in frame (its header end); click-to-read shows all
+ * of it. See ADR-003 for the trade-off against showing the whole sheet.
  */
 export const DEFAULT_VIEW = {
-  distance: 4.1,
-  elevation: 0.5,
-  target: [0, 0.7, 0.8] as [number, number, number],
+  distance: 3.3,
+  elevation: 0.7,
+  target: [0, 1.35, 1.0] as [number, number, number],
 } as const;
 
 export function clamp(x: number, lo: number, hi: number): number {

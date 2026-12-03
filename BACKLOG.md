@@ -140,12 +140,21 @@ causes layout overflow in the `ThermalRoll` export container.
 - [x] T.3 — `SummaryContract` -> offscreen canvas -> paper `CanvasTexture` (Atkinson-dithered diagram)
 - [x] T.4 — Paper feed: hidden until RECEIVING, flat above the desk, clipped inside the machine, `z 0.1 -> 2.35`, `rotation.z -> -0.08`
 - [x] T.5 — Default camera (distance 4.1, elevation 0.50, look-at `(0, 0.7, 0.8)`), machine 63% of viewport height
-- [x] T.6 — Bright warm lighting/colours; labelled `FAX IT` / `DOWNLOAD IT` 3D buttons wired to the real handlers
+- [x] T.6 — Bright warm lighting/colours; labelled `FAX IT` / `DOWNLOAD IT` 3D buttons wired to the real handlers (later replaced by the on-panel controls, T.14)
 - [x] T.7 — Click-to-straighten reading mode (2.4 from camera, 85% viewport height, Esc / click outside)
 - [x] T.8 — `paperPose.test.ts` (20 tests); suite 100/100
 - [x] T.9 — Headless Chrome verification against the real Gemini flow
-- [ ] T.10 — Real-browser check at 60 fps (3D button clicks, orbit drag)
+- [ ] T.10 — Real-browser check at 60 fps (typing/autofill into the on-panel input, trackpad/touch orbit, every key)
 - [ ] T.11 — Labels on the 3D diagram; content-related fallback instead of the generic bar chart
+- [x] T.12 — Detailed hardware (bevelled housing, seam grooves, grille, roll flanges, handset cradle, helical cord)
+- [x] T.13 — Retro office room, brighter lighting, cream body
+- [x] T.14 — Top HUD removed; controls on the sloped panel via CSS `matrix3d` overlay
+- [x] T.15 — `↺ RESET VIEW` pill, bottom-right
+- [x] T.16 — Default camera: machine 76% of viewport height (measured on vertices)
+- [x] T.17 — New tests (model 17, projection 6, framing); suite 123/123
+- [x] T.18 — PDF filename double prefix fixed
+- [ ] T.19 — Diagram in the PDF; smaller file
+- [ ] T.20 — Larger sheet text for 720p
 
 ---
 

@@ -13,6 +13,7 @@ import {
   viewPosition,
   easeInOut,
 } from "@/lib/paperPose";
+import { buildFaxMachine } from "@/lib/faxMachineModel";
 
 /** World-space corners of the sheet for a given feed progress (curl excluded). */
 function sheetCorners(progress: number): THREE.Vector3[] {
@@ -171,52 +172,71 @@ describe("click-to-straighten reading mode (issue 4)", () => {
   });
 });
 
-describe("default camera (issue 2)", () => {
+describe("default camera framing", () => {
+  const model = buildFaxMachine();
+  model.group.updateMatrixWorld(true);
+
   const cam = new THREE.PerspectiveCamera(45, 16 / 9, 0.01, 60);
   cam.position.set(...viewPosition(DEFAULT_VIEW));
   cam.lookAt(...DEFAULT_VIEW.target);
   cam.updateMatrixWorld(true);
   cam.updateProjectionMatrix();
 
-  const ndc = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).project(cam);
-
-  // Corners of the chassis, upper body and the top of the paper roll
-  const machinePoints: [number, number, number][] = [];
-  for (const x of [-1.3, 1.3]) {
-    for (const z of [-1, 1]) machinePoints.push([x, 0, z], [x, 0.55, z]);
-    for (const z of [-1, 0.3]) machinePoints.push([x, 1.45, z]);
-  }
-  machinePoints.push([0, 1.94, -0.2]);
-
-  it("uses distance 4.1 and 0.50 rad elevation", () => {
-    expect(DEFAULT_VIEW.distance).toBe(4.1);
-    expect(DEFAULT_VIEW.elevation).toBe(0.5);
+  const ndc = (v: THREE.Vector3) => v.clone().project(cam);
+  // Real silhouette: every vertex of the machine body (the cord is not part of the "machine").
+  const xs: number[] = [];
+  const ys: number[] = [];
+  model.body.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    const pos = mesh.geometry?.attributes?.position as THREE.BufferAttribute | undefined;
+    if (!mesh.isMesh || !pos) return;
+    const v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld).project(cam);
+      xs.push(v.x);
+      ys.push(v.y);
+    }
   });
 
-  it("fits the whole machine in frame with the roll top clear of the HUD bar", () => {
-    const ys = machinePoints.map((p) => ndc(...p).y);
-    const xs = machinePoints.map((p) => ndc(...p).x);
-    expect(Math.max(...ys)).toBeLessThanOrEqual(0.9);
-    expect(Math.min(...ys)).toBeGreaterThan(-1);
-    expect(Math.max(...xs)).toBeLessThan(1);
-    expect(Math.min(...xs)).toBeGreaterThan(-1);
+  it("uses the chosen distance and elevation", () => {
+    expect(DEFAULT_VIEW.distance).toBe(3.3);
+    expect(DEFAULT_VIEW.elevation).toBeCloseTo(0.7, 6);
   });
 
-  it("fills a large share of the viewport height", () => {
-    const ys = machinePoints.map((p) => ndc(...p).y);
+  it("fills about three quarters of the viewport with the whole machine in frame", () => {
     const heightFraction = (Math.max(...ys) - Math.min(...ys)) / 2;
-    expect(heightFraction).toBeGreaterThanOrEqual(0.6);
+    const widthFraction = (Math.max(...xs) - Math.min(...xs)) / 2;
+    expect(heightFraction).toBeGreaterThanOrEqual(0.74);
+    expect(heightFraction).toBeLessThanOrEqual(0.82);
+    expect(widthFraction).toBeGreaterThanOrEqual(0.5);
+    expect(Math.max(...ys)).toBeLessThan(0.97); // clear of the top edge
+    expect(Math.min(...ys)).toBeGreaterThan(-1);
+    expect(Math.max(...xs)).toBeLessThan(0.97);
+    expect(Math.min(...xs)).toBeGreaterThan(-0.97);
   });
 
-  it("shows desk below the paper slot so the sheet has somewhere to land", () => {
-    const slot = ndc(0, FEED.y, FEED.clipZ);
-    const deskAhead = ndc(0, FEED.y, FEED.clipZ + 1.0);
+  it("faces the control panel toward the camera so the on-panel controls stay legible", () => {
+    const normal = new THREE.Vector3(0, 0, 1).transformDirection(model.plate.matrixWorld);
+    const corners = model.controlCorners();
+    const centre = corners.reduce((a, c) => a.add(c), new THREE.Vector3()).multiplyScalar(0.25);
+    const toCamera = cam.position.clone().sub(centre).normalize();
+    expect(normal.dot(toCamera)).toBeGreaterThan(0.85);
+    // and the whole control region is inside the viewport
+    for (const c of corners) {
+      const p = ndc(c);
+      expect(Math.abs(p.x)).toBeLessThan(1);
+      expect(Math.abs(p.y)).toBeLessThan(1);
+    }
+  });
+
+  it("shows the desk in front of the paper slot so the sheet has somewhere to land", () => {
+    const slot = ndc(new THREE.Vector3(0, FEED.y, FEED.clipZ));
+    const deskAhead = ndc(new THREE.Vector3(0, FEED.y, FEED.clipZ + 0.5));
     expect(slot.y).toBeGreaterThan(-1);
     expect(deskAhead.y).toBeGreaterThan(-1);
     expect(deskAhead.y).toBeLessThan(slot.y);
   });
 });
-
 describe("easing", () => {
   it("is 0 at 0, 1 at 1 and monotonic", () => {
     expect(easeInOut(0)).toBe(0);
