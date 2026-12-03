@@ -47,3 +47,18 @@ html2canvas, pdfjs-dist, @google/generative-ai.
 - `FaxMachine.tsx`, `DeskLayout.tsx`, and `PaperExitSlot.tsx` are replaced/removed
 - `public/fax-machine.png` is no longer used (can be deleted post-launch)
 - WebGL is unavailable in jsdom; 3D scene tests use mocks
+
+## Addendum 2026-12-02: paper feed, camera framing, lighting
+
+- **Paper feed**: the sheet is hidden until RECEIVING, lies flat at `y = 0.045`, and a clipping plane at the machine front (`z = 1.0`) hides the part still inside the body. Pose maths lives in `lib/paperPose.ts` (no Three.js import) so it is unit-tested in `__tests__/paperPose.test.ts`.
+- **Camera framing is a trade-off, not a free choice.** An A4 sheet is about as deep as the machine, so from a low 16:9 view the machine and the whole resting sheet cannot both be large. Measured by projecting through a real `PerspectiveCamera`:
+
+  | View (distance, elevation, look-at) | Machine height | Resting sheet on screen |
+  |---|---|---|
+  | `4.1, 0.50, (0, 0.35, 0.45)` (first proposal) | 71%, roll top cropped | about 40%, diagram end off screen |
+  | `4.1, 0.50, (0, 0.7, 0.8)` (**chosen**) | 63% | about 47% |
+  | `5.6, 0.52, (0, 0.3, 1.0)` | 48% | all of it |
+
+  The chosen view favours a large machine; the full sheet is one click away in read mode. Switching views is a one-line change to `DEFAULT_VIEW`.
+- **Lighting**: Three r155+ removed the legacy x PI light scaling. Light intensities are multiplied by `LIGHT_SCALE = 2.0` (a full PI clipped the warm desk and cream body).
+- **Shadows**: `PCFSoftShadowMap` was removed in `three@0.187.0`; `PCFShadowMap` is used.

@@ -128,7 +128,24 @@ causes layout overflow in the `ThermalRoll` export container.
 - [x] R.3 — Bottom-slot `overflow-hidden` mask (`top ~74%`, `left ~32%–75%`) + diagram-first feed + crisp node labels in `DiagramCanvas.tsx` + `Caveat`/`VT323` fonts (`ADR-002`)
 - [x] R.4 — Angled resting pose (`-6deg`) + click-to-straighten (`0deg`) reading modal (`PaperExitSlot.tsx`)
 - [x] R.5 — Vitest suite (`retroFaxUI.test.tsx` + `overflow.pbt.test.tsx`) passes (80/80)
-- [ ] R.6 — Browser verification & fine-tuning of overlay alignment on `localhost:3000`
+- [ ] R.6 — Browser verification & fine-tuning of overlay alignment on `localhost:3000` (superseded by the Three.js scene below, ADR-003)
+
+---
+
+## Three.js 3D Scene (ADR-003)
+**Exit goal**: the fax machine is a real-time 3D scene; the sheet feeds out of the bottom slot onto the desk and can be read upright in front of the camera.
+
+- [x] T.1 — Install `three` + `@types/three`; ADR-003
+- [x] T.2 — `FaxMachine3D.tsx` scene, LED, orbit, Reset View, HUD
+- [x] T.3 — `SummaryContract` -> offscreen canvas -> paper `CanvasTexture` (Atkinson-dithered diagram)
+- [x] T.4 — Paper feed: hidden until RECEIVING, flat above the desk, clipped inside the machine, `z 0.1 -> 2.35`, `rotation.z -> -0.08`
+- [x] T.5 — Default camera (distance 4.1, elevation 0.50, look-at `(0, 0.7, 0.8)`), machine 63% of viewport height
+- [x] T.6 — Bright warm lighting/colours; labelled `FAX IT` / `DOWNLOAD IT` 3D buttons wired to the real handlers
+- [x] T.7 — Click-to-straighten reading mode (2.4 from camera, 85% viewport height, Esc / click outside)
+- [x] T.8 — `paperPose.test.ts` (20 tests); suite 100/100
+- [x] T.9 — Headless Chrome verification against the real Gemini flow
+- [ ] T.10 — Real-browser check at 60 fps (3D button clicks, orbit drag)
+- [ ] T.11 — Labels on the 3D diagram; content-related fallback instead of the generic bar chart
 
 ---
 

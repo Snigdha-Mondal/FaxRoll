@@ -5,8 +5,8 @@
 ## Status
 
 **Current phase**: Phase 8 — Deploy & Polish  
-**Last session**: 2026-12-01  
-**Build**: 🟢 `tsc --noEmit` clean, `vitest run` 80/80 pass  
+**Last session**: 2026-12-02  
+**Build**: 🟢 `tsc --noEmit` clean, `vitest run` 100/100 pass (11 test files)  
 **Blocking issues**: None — requires Vercel deploy + `GEMINI_API_KEY` in Vercel env (🔒 user action)
 
 ---
@@ -66,6 +66,13 @@
   - `three@0.187.0` + `@types/three@0.187.0` added (MIT)
   - `tsc --noEmit` ✅ clean, `vitest run` ✅ 80/80 pass
   - Committed on `main` (1b7e6eb)
+- [x] **Three.js scene fixes** (`FaxMachine3D.tsx`, new `lib/paperPose.ts`, `__tests__/paperPose.test.ts`):
+  1. **Paper feed**: sheet is `visible = false` until `RECEIVING`; flat (`rotation.x = -PI/2`) at `y = 0.045`; a clipping plane at the machine front (`z = 1.0`) hides the part still inside the body; centre `z` eases `0.1 → 2.35` over 2.4 s while `rotation.z` settles to `-0.08`; the diagram edge leaves the slot first; lead-edge curl only ever lifts vertices (never below the desk). A dark slit on the chassis front marks the exit.
+  2. **Camera**: distance `4.1`, elevation `0.50` rad, look-at `(0, 0.7, 0.8)` (the look-at point was moved from your `(0, 0.35, 0.45)`, see Decisions Log). Machine fills **63%** of a 16:9 viewport height, roll top at NDC 0.86 (clear of the HUD bar).
+  3. **Look**: `HemisphereLight(0xfffaf0, 0x8d6e4c, 0.85)` + `DirectionalLight(0xfff5e4, 1.0)` (both x `LIGHT_SCALE = 2.0`), wall `#3d2e22`, desk `#d89b52`, body `#eadbc0`; 3D buttons `FAX IT #ea580c` and `DOWNLOAD IT #15803d` with `CanvasTexture` labels on their top faces. The LED now sits recessed in the sloped panel (it floated in front of it before). The 3D `FAX IT` / `DOWNLOAD IT` buttons call the real handlers (`FAX IT` did nothing before).
+  4. **Read mode**: sheet moves to 2.4 in front of the camera, scaled to 85% of viewport height, facing the camera; a per-frame clamp keeps its lowest point at or above `y = 0.045`; orbit is disabled while reading; Esc or a click outside returns it; orbit drags no longer register as clicks.
+  - Also fixed: sRGB tagging on all `CanvasTexture`s; removed deprecated `THREE.Clock` and `PCFSoftShadowMap` (both log warnings in `three@0.187.0`); a UTF-8 double-encoding bug I introduced while assembling the file (`🔊`, `·`, `…` were garbled) was repaired.
+  - **Evidence**: `tsc --noEmit` exit 0; `vitest run` 100/100 (20 new tests assert: `y = 0.045 > 0` for every progress, no corner below the desk, `z 0.1 → 2.35`, `rotation.z → -0.08`, diagram edge exits first, sheet clipped inside the body at start and clear of it at rest, read scale = 85% at distance 2.4, default-camera framing). Headless Chrome (1280×720, real Gemini call on `https://en.wikipedia.org/wiki/Fax`) walked the full flow with zero console warnings or errors: feed from the slot, rest on the desk, click paper → read, Esc → return, click paper → read, click outside → return. Resting and post-click-outside frames were byte-identical; read-mode sheet spanned y 54→666 of 720 (85%).
 
 ---
 
@@ -88,12 +95,19 @@
 | 2026-12-01 | Switched Gemini model from `gemini-1.5-flash` → `gemini-flash-lite-latest` | `gemini-1.5-flash` returned 404 for this API key; live model discovery confirmed `gemini-flash-lite-latest` as the working fast model |
 | 2026-12-01 | Replaced CSS/PNG fax machine UI with Three.js 3D scene | Enables orbit/drag camera, 3D paper feed animation, raycasted button clicks, and click-to-read mode — not achievable with CSS overlays (ADR-003) |
 | 2026-12-01 | Added `three@0.187.0` dependency (MIT) | Required for 3D WebGL rendering; dynamic import keeps initial bundle size acceptable |
+| 2026-12-02 | Default camera: kept distance `4.1` and elevation `0.50`, moved look-at to `(0, 0.7, 0.8)` | Projecting through a real 16:9 `PerspectiveCamera` showed `(0, 0.35, 0.45)` cropped the roll top (NDC 1.05) and put the resting sheet's front edge at NDC -2.33. A whole A4 sheet visible at rest caps the machine at ~50% of the height; ~65% machine leaves ~half the sheet visible. Machine size was prioritised; the full sheet is one click away |
+| 2026-12-02 | Camera `phi` treated as elevation above the horizontal | Reading it as the polar angle from vertical gives a near top-down view (61° elevation), not "slightly higher" than the old 23° |
+| 2026-12-02 | Light intensities multiplied by `LIGHT_SCALE = 2.0` | Three r155+ removed the legacy x PI factor, so your 0.85 / 1.0 render ~3x dimmer than intended. A full PI clipped the desk and cream body, 2.0 does not |
+| 2026-12-02 | `PCFShadowMap` instead of `PCFSoftShadowMap` | `three@0.187.0` removed `PCFSoftShadowMap` (logs a warning and substitutes `PCFShadowMap`) |
 
 ---
 
 ## Known Issues
 
-- Browser UI + PDF download visual inspection could not be automated because Chrome remote debugging (`DevToolsActivePort`) was unavailable; live API flow and Next.js production build were verified, and PDF export + layout overflow were verified in Vitest (`75/75`).
+- 3D scene was verified in headless Chrome with a software WebGL renderer (~7 fps). The frame-time cap in the animation loop (`dt <= 0.05`) therefore ran animations at about a third of real time there; at 60 fps the cap never triggers. A real-browser check at `localhost:3000` is still outstanding (tasks.md T.10). PDF download was not exercised in the browser.
+- At the default camera only about half of the resting sheet is on screen (header, title, overview, first takeaways); the diagram end is below the frame until you click the sheet to read it. Trade-off recorded in the Decisions Log.
+- The diagram on the 3D paper has no labels, and any prompt that does not contain a known keyword falls back to a generic bar chart that does not relate to the content. The earlier "crisp labels" requirement is not met on the 3D paper (the old CSS `DiagramCanvas` had labels; `FaxMachine3D`'s own diagram helper does not). Not part of the four fixes, logged as T.11.
+- The top status line ("TRANSMISSION COMPLETE") overlaps the top of the paper roll in the default view.
 - Sandbox blocks creating `.git/*.lock` files (`Permission denied`), so git commits/branches should be run by the user outside the sandbox (or with explicit permission).
 
 ---
@@ -102,9 +116,11 @@
 
 Start at: `AGENTS.md` → `ENGINEERING_PLAYBOOK.md` → this file → `BACKLOG.md` Phase 8.
 
-Three.js 3D scene committed at `1b7e6eb`. Run `npm run dev` to verify in browser:
-1. Dark scene loads, 3D fax machine visible, orbit drag works
-2. Paste a Wikipedia URL, click FAX IT → dial tones play, paper feeds from slot
-3. Click the paper → springs upright for reading mode, Esc returns it
-4. Click DOWNLOAD IT → PDF saves
-5. Next: `git push origin main`, then deploy to Vercel (Phase 8.1 🔒)
+Three.js scene fixes are in (see the "Three.js scene fixes" entry). Tunable constants live in `lib/paperPose.ts` (`FEED`, `READ`, `DEFAULT_VIEW`) and `LIGHT_SCALE` in `FaxMachine3D.tsx`. To trade machine size for a fully visible resting sheet, set `DEFAULT_VIEW` to distance `5.6`, elevation `0.52`, target `(0, 0.3, 1.0)` (machine ~48% of height, whole sheet visible) and update the framing test in `__tests__/paperPose.test.ts`.
+
+Run `npm run dev` and check in a real browser (60 fps):
+1. Dark scene loads, machine fills about two thirds of the window, orbit drag works
+2. Paste a Wikipedia URL, click FAX IT (HUD or the orange 3D button) → dial tones, paper slides out of the bottom slit onto the desk, diagram edge first
+3. Click the sheet → it stands up facing the camera; Esc or click outside returns it
+4. Click DOWNLOAD IT (HUD or the green 3D button) → PDF saves
+5. Next: add labels to the 3D diagram (T.11), `git push origin main`, then deploy to Vercel (Phase 8.1 🔒)

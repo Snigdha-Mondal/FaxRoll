@@ -92,7 +92,20 @@ Status: [ ] not started, [x] done, [~] in progress.
 - [x] R.3 Bottom-slot `overflow-hidden` mask (`top 74.2%`, `left 32%–75%`) + labeled nodes in `DiagramCanvas` + `Caveat`/`VT323` fonts
 - [x] R.4 Angled `-6deg` resting pose + click-to-straighten `0deg` reading modal (`PaperExitSlot`)
 - [x] R.5 Vitest verification (`80/80` pass across 10 test files)
-- [ ] R.6 Browser verification & alignment fine-tuning on `localhost:3000`
+- [ ] R.6 Browser verification & alignment fine-tuning on `localhost:3000` (superseded by the Three.js scene below, ADR-003)
+
+## Three.js 3D Scene (ADR-003)
+- [x] T.1 Install `three@0.187.0` + `@types/three@0.187.0`; write ADR-003
+- [x] T.2 `FaxMachine3D.tsx`: WebGL scene, wood desk, machine, live LED `CanvasTexture`, constrained orbit, Reset View, HUD (URL/PDF, FAX IT, DOWNLOAD IT, mute)
+- [x] T.3 `SummaryContract` rendered to an offscreen canvas (Atkinson-dithered diagram) as the paper `CanvasTexture`
+- [x] T.4 Fix 1: paper hidden until RECEIVING, flat at `y = 0.045`, clipped inside the machine, feeds `z 0.1 -> 2.35` with `rotation.z -> -0.08`, diagram edge first (`lib/paperPose.ts`)
+- [x] T.5 Fix 2: default camera distance `4.1`, elevation `0.50`, look-at `(0, 0.7, 0.8)`; machine fills 63% of viewport height
+- [x] T.6 Fix 3: hemisphere + directional light, wall `#3d2e22`, desk `#d89b52`, body `#eadbc0`; `FAX IT #ea580c` / `DOWNLOAD IT #15803d` 3D buttons with labelled top faces wired to the real handlers
+- [x] T.7 Fix 4: click-to-straighten at 2.4 in front of the camera, 85% viewport height, never below the desk; Esc / click outside returns it
+- [x] T.8 `__tests__/paperPose.test.ts` (20 tests); full suite 100/100; `tsc --noEmit` clean
+- [x] T.9 Headless Chrome run at 1280x720 against the real Gemini flow: feed, rest, read, Esc, re-read, click outside
+- [ ] T.10 Real-browser check at 60 fps on `localhost:3000`, including a click on each 3D button and an orbit drag (user)
+- [ ] T.11 Labels on the 3D paper diagram; replace the generic bar-chart fallback with something tied to the content
 
 ## Phase 8 — Deploy & Polish 🔒
 
