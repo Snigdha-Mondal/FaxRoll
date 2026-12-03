@@ -15,12 +15,10 @@ import {
   feedPose,
   leadCurl,
   readScale,
-  liftAboveDesk,
-  easeInOut,
   viewPosition,
-  lerp,
   clamp,
 } from "@/lib/paperPose";
+import { applyFocusPose, focusRenderState } from "@/lib/paperFocus";
 import { buildFaxMachine, OVERLAY_SIZE } from "@/lib/faxMachineModel";
 import { quadToMatrix3d, facingOpacity, type ScreenQuad } from "@/lib/projectOverlay";
 
@@ -369,6 +367,8 @@ export default function FaxMachine3D({
   const [fileName, setFileName] = useState<string | null>(null);
   const [fileObj, setFileObj] = useState<File | null>(null);
   const [paperReading, setPaperReading] = useState(false);
+  // true from the moment the sheet leaves the desk until it has fully landed again
+  const [paperAway, setPaperAway] = useState(false);
 
   const busy = status !== "idle" && status !== "done" && status !== "error";
   const canFax = !busy && (inputMode === "url" ? url.trim().length > 0 : !!fileObj);
@@ -619,6 +619,7 @@ export default function FaxMachine3D({
 
     // ── Animation loop ──────────────────────────────────────────────────────
     let lastTime = performance.now();
+    let lastAway = false;
     const restPos = new THREE.Vector3();
     const readPos = new THREE.Vector3();
     const camFwd = new THREE.Vector3();
@@ -632,6 +633,12 @@ export default function FaxMachine3D({
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
       controls.update();
+
+      // If the sheet is hidden (reset / new fax) while flagged as away, release the controls.
+      if (!paperMesh.visible && lastAway) {
+        lastAway = false;
+        setPaperAway(false);
+      }
 
       if (paperMesh.visible) {
         const ps = paperState;
@@ -652,27 +659,29 @@ export default function FaxMachine3D({
         euler.set(pose.rotX, 0, pose.rotZ, "XYZ");
         restQuat.setFromEuler(euler);
 
-        const t = easeInOut(ps.readProgress);
-        if (t > 0) {
+        const away = ps.readProgress > 0;
+        if (away !== lastAway) {
+          lastAway = away;
+          setPaperAway(away); // keeps the on-panel controls hidden while the sheet is in flight
+        }
+        const render = focusRenderState(ps.readProgress);
+        paperMat.depthTest = render.depthTest;
+        paperMesh.renderOrder = render.renderOrder;
+        if (away) {
           // Upright, facing the camera, READ.distance in front of it
           camera.getWorldDirection(camFwd);
           readPos.copy(camera.position).addScaledVector(camFwd, READ.distance);
-          const scale = readScale(camera.fov, camera.aspect);
-
-          paperMesh.position.lerpVectors(restPos, readPos, t);
-          paperMesh.position.y += Math.sin(t * Math.PI) * 0.2; // lift arc
-          paperMesh.quaternion.slerpQuaternions(restQuat, camera.quaternion, t);
-          paperMesh.scale.setScalar(lerp(1, scale, t));
-
-          // Never let any edge dip below the desk during the move
-          const s = paperMesh.scale.x;
-          axis.set(0, 1, 0).applyQuaternion(paperMesh.quaternion);
-          const upY = Math.abs(axis.y);
-          axis.set(1, 0, 0).applyQuaternion(paperMesh.quaternion);
-          const rightY = Math.abs(axis.y);
-          const halfY = s * ((PAPER_H / 2) * upY + (PAPER_W / 2) * rightY);
-          paperMesh.position.y = liftAboveDesk(paperMesh.position.y, halfY);
-
+          // One shared pose for focus and return: lifts up and forward over the front panel
+          applyFocusPose(
+            paperMesh,
+            { position: restPos, quaternion: restQuat },
+            {
+              position: readPos,
+              quaternion: camera.quaternion,
+              scale: readScale(camera.fov, camera.aspect),
+            },
+            ps.readProgress
+          );
           clipPlane.constant = 1000; // no clipping while it is in front of the camera
         } else {
           paperMesh.position.copy(restPos);
@@ -742,7 +751,7 @@ export default function FaxMachine3D({
       >
         <div
           className={`flex h-full w-full flex-col gap-2 p-[14px] transition-opacity duration-200 ${
-            paperReading ? "invisible opacity-0" : "opacity-100"
+            paperReading || paperAway ? "invisible opacity-0" : "opacity-100"
           }`}
         >
           {/* Readout strip */}

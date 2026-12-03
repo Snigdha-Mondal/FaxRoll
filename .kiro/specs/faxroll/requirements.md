@@ -158,7 +158,7 @@ print or save the cheat sheet.
 2. WHEN the user clicks the button
    THEN `html2canvas` captures the text block and `jsPDF` embeds both that capture and the rendered mindmap PNG on one A4 page.
 
-3. The mindmap MUST appear at the bottom of Page 1 below the 7 takeaways, and the PDF MUST fit exactly one page with no overflow or cropping.
+3. The mindmap MUST appear on Page 1 exactly 10 mm below the 7 takeaways, and the entire A4 page MUST use the thermal-paper background `#F4F1EA` with no white gaps. The PDF MUST fit exactly one page with no overflow, cropping, or content scaling.
 
 ---
 

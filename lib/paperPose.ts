@@ -70,6 +70,20 @@ export function easeInOut(t: number): number {
   return x < 0.5 ? 2 * x * x : -1 + (4 - 2 * x) * x;
 }
 
+export interface PaperFocusArc {
+  y: number;
+  z: number;
+}
+
+/**
+ * Symmetric clearance arc used while the sheet focuses and returns. Endpoints
+ * remain unchanged while the midpoint lifts above and moves forward of the panel.
+ */
+export function paperFocusArc(focusLerp: number): PaperFocusArc {
+  const arc = Math.sin(clamp(focusLerp, 0, 1) * Math.PI);
+  return { y: arc * 1.15, z: arc * 0.65 };
+}
+
 export function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
   return t * t * (3 - 2 * t);

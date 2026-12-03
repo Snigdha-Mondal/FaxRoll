@@ -7,7 +7,12 @@ import type { SummaryContract } from "@/types/summaryContract";
 import { validateContract } from "@/lib/validateContract";
 import { getSoundEngine, resetSoundEngine } from "@/lib/soundEngine";
 import { extractPdfText } from "@/lib/pdfExtractor";
-import { exportThermalRollToPdf } from "@/lib/exportPDF";
+import {
+  exportThermalRollToPdf,
+  EXPORT_TARGET_BOTTOM_PADDING_PX,
+  EXPORT_TARGET_PADDING_PX,
+  EXPORT_TARGET_WIDTH_PX,
+} from "@/lib/exportPDF";
 import { renderMindmapCanvas } from "@/lib/mindmapCanvas";
 
 // Dynamically import the Three.js scene — avoids SSR and splits the ~600 KB bundle
@@ -159,7 +164,7 @@ export default function Home() {
 
       {/*
         Hidden text export target — captured by html2canvas. The crisp mindmap is
-        rendered separately to canvas and embedded at the bottom of Page 1 by jsPDF.
+        rendered separately and placed 10 mm after this text block by jsPDF.
       */}
       {contract && (
         <div
@@ -169,11 +174,12 @@ export default function Home() {
             position: "fixed",
             top: "-9999px",
             left: "-9999px",
-            width: "656px",
+            width: `${EXPORT_TARGET_WIDTH_PX}px`,
             overflow: "visible",
             backgroundColor: "#F4F1EA",
             fontFamily: "monospace",
-            padding: "36px",
+            // small bottom padding stops the last line being cropped; the PDF subtracts it again
+            padding: `${EXPORT_TARGET_PADDING_PX}px ${EXPORT_TARGET_PADDING_PX}px ${EXPORT_TARGET_BOTTOM_PADDING_PX}px`,
             boxSizing: "border-box",
           }}
         >
@@ -186,14 +192,14 @@ export default function Home() {
           <div style={{ fontSize: 16, fontWeight: "bold", fontFamily: "monospace", marginBottom: 10, color: "#111" }}>
             {contract.title}
           </div>
-          <div style={{ fontSize: 10, color: "#888", fontFamily: "monospace", marginBottom: 4, textTransform: "uppercase", letterSpacing: 2 }}>OVERVIEW</div>
-          <div style={{ fontSize: 11, fontFamily: "monospace", color: "#555", marginBottom: 10, lineHeight: 1.5, borderLeft: "2px solid #ccc", paddingLeft: 8 }}>
+          <div style={{ fontSize: 11, color: "#888", fontFamily: "monospace", marginBottom: 5, textTransform: "uppercase", letterSpacing: 2 }}>OVERVIEW</div>
+          <div style={{ fontSize: 12, fontFamily: "monospace", color: "#555", marginBottom: 12, lineHeight: 1.5, borderLeft: "2px solid #ccc", paddingLeft: 8 }}>
             {contract.summary}
           </div>
-          <div style={{ fontSize: 10, color: "#888", fontFamily: "monospace", marginBottom: 6, textTransform: "uppercase", letterSpacing: 2 }}>KEY TAKEAWAYS</div>
+          <div style={{ fontSize: 11, color: "#888", fontFamily: "monospace", marginBottom: 7, textTransform: "uppercase", letterSpacing: 2 }}>KEY TAKEAWAYS</div>
           <ol style={{ margin: 0, padding: 0, listStyle: "none" }}>
             {contract.takeaways.map((t, i) => (
-              <li key={i} style={{ display: "flex", gap: 6, marginBottom: 6, fontFamily: "monospace", fontSize: 11, color: "#222", lineHeight: 1.4 }}>
+              <li key={i} style={{ display: "flex", gap: 6, marginBottom: i === contract.takeaways.length - 1 ? 0 : 7, fontFamily: "monospace", fontSize: 12, color: "#222", lineHeight: 1.5 }}>
                 <span style={{ color: "#aaa", minWidth: 16 }}>{i + 1}.</span>
                 <span>{t}</span>
               </li>

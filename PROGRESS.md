@@ -6,7 +6,7 @@
 
 **Current phase**: Phase 8 — Deploy & Polish  
 **Last session**: 2026-12-03  
-**Build**: 🟢 `tsc --noEmit` clean, `vitest run` 117/117 pass (14 test files)  
+**Build**: 🟢 `tsc --noEmit` clean, `vitest run` 133/133 pass (16 test files), `next build` succeeds
 **Blocking issues**: None — requires Vercel deploy + `GEMINI_API_KEY` in Vercel env (🔒 user action)
 
 ---
@@ -87,7 +87,12 @@
   3. `DOWNLOAD IT` captures the text block, calls `mindmapCanvas.toDataURL("image/png")`, and embeds that PNG at the bottom of Page 1 with `doc.addImage`. Both images use `FAST` compression. The verified Fax sample fell from ~9.7 MB to **221,219 bytes**.
   4. PBT now generates arbitrary valid nested mindmaps (4–6 branches) and invalid center/count/label cases while retaining the strict 1-page bounds. New layout/fit/render-order tests cover 4, 5 and 6 branches, non-overlap, wrapping, and dither-before-text. PDF tests assert two images, a gap between text and mindmap, no `addPage`, and Page 1 bounds.
   - **Evidence**: `tsc --noEmit` exit 0; `vitest run` 117/117 across 14 files. On isolated `localhost:3002`, the live Fax Wikipedia source returned 5 grounded branches (`Alexander Bain / British patent 9745`, `Giovanni Caselli / Pantelegraph service`, `Shelford Bidwell / Scanning phototelegraph`, `Richard H. Ranger / Wireless photoradiogram`, `Western Union / Deskfax`). The 3D read-mode sheet showed crisp labels/details over a background-only dither. The downloaded PDF viewer showed Page `1 / 1`, the mindmap at the bottom, 4 image objects (text and mindmap plus PNG masks), and zero browser issues.
-
+- [x] **T.20 readable paper + PDF and return-path fixes** (`lib/paperTexture.ts`, `lib/exportPDF.ts`, `lib/paperFocus.ts`, `components/FaxMachine3D.tsx`, `app/page.tsx`):
+  1. **3D sheet**: 12px body / 11px headings with more line spacing. `MINDMAP` sits exactly 28px under the last takeaway and the diagram now keeps its natural aspect directly below the heading. It was previously stretched to the page bottom with the nodes centred in it, which left a second gap under the heading. The cost is blank paper below the diagram.
+  2. **PDF**: the whole A4 page is painted `#F4F1EA` (`setFillColor(244,241,234)` + `rect(...,"F")`). jsPDF 2.5.2's `setFillColor` hard-codes two decimals, so that call alone is written `0.96 0.95 0.92 rg` and renders as `245,242,235`, one level off the `244,241,234` images (the faint boxes). An exact `0.9569 0.9451 0.9176 rg` is written right after it. The mindmap is aligned to the text column and placed exactly 10mm after the last text line. The export block had 36px of bottom padding, which made the real gap about 23mm; it now has 12px (needed so the last line isn't cropped) and `exportPDF` subtracts it again.
+  3. **Return path**: the focus/return pose moved out of the animation loop into `lib/paperFocus.ts` (`applyFocusPose`, +1.15 Y / +0.65 Z sine arc, same code both directions). Sweeping that function against the machine's side profile showed the sheet never enters the machine from the default view, even without the arc. The arc only matters from other angles (side-on: 4 intersecting frames without it, 0 with it), and from behind or very close the reading spot itself can overlap the machine. What actually looked like "passing through the buttons" was the on-panel HTML controls reappearing on top of the sheet the moment `Esc` was pressed. Fixes: the controls stay hidden until the sheet has landed (`paperAway`), and while the sheet is away it renders on top (`depthTest` off) so no geometry can cut through it from any camera angle.
+  - **Evidence**: `tsc --noEmit` exit 0; `vitest run` **133/133 across 16 files** (new: `paperFocus` 9 tests including a geometric sweep over 4 camera angles in both directions that fails without the arc, `exportPDF` exact-colour/paint-order/placement, `paperTexture` natural height); production `next build` succeeds. Headless Chrome on `localhost:3002` (isolated copy, real Gemini flow): PDF was `1 / 1` pages, fill operator `0.9569 0.9451 0.9176 rg` present, every sampled page, text-area and mindmap-area pixel exactly `244 241 234` (was `245 242 235` on the page), mindmap about 10mm below the last takeaway, takeaway 7 fully visible. During a real `Esc` return the controls read `hidden` for the first frames and `visible` once landed.
+  - **Not verified**: a 3D return frame captured in flight with the sheet drawn over the machine (the harness stalled on focus in the last run); my own mid-flight frames are from an earlier run before `depthTest` was changed. Real GPU at 60 fps is still untested (T.10).
 ---
 
 ## Next
@@ -128,7 +133,6 @@
 - 3D scene was verified in headless Chrome with a software WebGL renderer (~7 fps). The frame-time cap in the animation loop (`dt <= 0.05`) therefore ran animations at about a third of real time there; at 60 fps the cap never triggers. A real-browser check on your own `npm run dev` is still outstanding (tasks.md T.10): real GPU, trackpad/touch orbit, and typing with an IME or autofill into the on-panel input.
 - Several `next dev` instances share this project's `.next` folder (one was already running on 3000 and another on 3001 before I started). That corrupted the webpack cache during testing (`Restoring pack … failed`, then `/api/fetch-url` returning 404). If the dev server misbehaves, stop all of them and delete `.next` before restarting. The OneDrive location also makes cache writes flaky.
 - At the default camera only about 18% of the resting sheet is on screen (its header end); the diagram end is below the frame until you click the sheet to read it. The machine was prioritised at 76% of the viewport height. Trade-off recorded in the Decisions Log.
-- At 1280×720 the sheet's body text is about 7 px on screen in read mode (11 px on the texture). It is crisp enough at 1080p but hard to read at 720p. Larger fonts in `lib/paperTexture.ts` would fix it (the diagram area has spare room).
 - The 3D handset is a simplified contoured shape, not a copy of the photo's long handset, and it lies along the top deck rather than running down onto the panel.
 - Sandbox blocks creating `.git/*.lock` files (`Permission denied`), so git commits/branches should be run by the user outside the sandbox (or with explicit permission).
 
@@ -147,5 +151,5 @@ Run your own `npm run dev` (stop any older ones first, they share `.next`) and c
 2. Type or paste a URL into the slot, press the orange `FAX IT` key → dial tones, readout and green window change, paper slides out of the bottom slit
 3. Flip URL/PDF and sound switches; press and hold a key to see it squash
 4. Click the sheet → it stands up facing the camera and the controls fade; Esc or a click outside returns it
-5. `DOWNLOAD IT` saves Page 1 of 1 with the same factual mindmap at the bottom; `FAX ANOTHER` resets; drag to orbit, then `↺ RESET VIEW`
-6. Next: larger body text at 720p (T.20), `git push origin main`, then deploy to Vercel (Phase 8.1 🔒)
+5. `DOWNLOAD IT` saves Page 1 of 1 with the same factual mindmap 10mm after the takeaways on a full thermal-paper background; `FAX ANOTHER` resets; drag to orbit, then `↺ RESET VIEW`
+6. Next: `git push origin main`, then deploy to Vercel (Phase 8.1 🔒)

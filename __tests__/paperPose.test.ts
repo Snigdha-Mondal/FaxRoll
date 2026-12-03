@@ -12,6 +12,7 @@ import {
   liftAboveDesk,
   viewPosition,
   easeInOut,
+  paperFocusArc,
 } from "@/lib/paperPose";
 import { buildFaxMachine } from "@/lib/faxMachineModel";
 
@@ -151,6 +152,23 @@ describe("click-to-straighten reading mode (issue 4)", () => {
     for (const cy of [-1, 0, 0.3, 1.1]) {
       const lifted = liftAboveDesk(cy, 0.85);
       expect(lifted - 0.85).toBeGreaterThanOrEqual(READ.minBottomY - 1e-9);
+    }
+  });
+
+  it("uses the same upward and forward clearance arc while focusing and returning", () => {
+    expect(paperFocusArc(0)).toEqual({ y: 0, z: 0 });
+    expect(paperFocusArc(1).y).toBeCloseTo(0, 10);
+    expect(paperFocusArc(1).z).toBeCloseTo(0, 10);
+    expect(paperFocusArc(0.5).y).toBeCloseTo(1.15, 10);
+    expect(paperFocusArc(0.5).z).toBeCloseTo(0.65, 10);
+
+    for (const progress of PROGRESS_STEPS) {
+      const focusing = paperFocusArc(progress);
+      const returning = paperFocusArc(1 - progress);
+      expect(focusing.y).toBeCloseTo(returning.y, 10);
+      expect(focusing.z).toBeCloseTo(returning.z, 10);
+      expect(focusing.y).toBeGreaterThanOrEqual(0);
+      expect(focusing.z).toBeGreaterThanOrEqual(0);
     }
   });
 

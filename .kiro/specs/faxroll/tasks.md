@@ -114,7 +114,8 @@ Status: [ ] not started, [x] done, [~] in progress.
 - [x] T.17 Tests: `faxMachineModel` (17), `projectOverlay` (6), framing; suite 123/123; headless Chrome with real mouse events through the warp
 - [x] T.18 PDF filename fixed (it was saved as `faxroll-faxroll-...pdf`)
 - [x] T.19 Embed the rendered mindmap canvas as a PNG at the bottom of Page 1; keep one page; compress both PDF images (`FAST`), reducing the verified sample from ~9.7 MB to ~221 KB
-- [ ] T.20 Larger body text on the sheet texture so it reads at 720p (`lib/paperTexture.ts`)
+- [x] T.20 Larger body text on the sheet texture so it reads at 720p (`lib/paperTexture.ts`), plus approved fixes: dynamic 28px texture mindmap gap with natural-height diagram, exact-colour thermal A4 PDF with 10mm mindmap gap, and a shared focus/return pose with controls held hidden until the sheet lands
+  - Evidence: `npx tsc --noEmit` exit 0; `npx vitest run` 122/122 tests across 15 files. Localhost:3002 reached Ready, but automated Chrome inspection was not feasible because its remote debugging endpoint did not open.
 
 - [x] T.21 `SummaryContract` + Gemini prompt + normalizer/validator: bounded `mindmap` (`center ≤24`, `4..6` branches, `label ≤26`, optional `detail ≤28`), strict source-grounding instructions and retry on invalid structure
 - [x] T.22 `lib/mindmapCanvas.ts`: horizontal radial layout, automatic wrapping/font fitting, background-only Atkinson texture, clean connectors/borders/text; shared by 3D paper, legacy `DiagramCanvas`, and PDF

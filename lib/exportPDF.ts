@@ -1,7 +1,7 @@
 /**
  * Client-side 1-page A4 PDF export using html2canvas + jsPDF.
  * The text block is captured from DOM; the crisp mindmap canvas is embedded
- * separately at the bottom of Page 1 with no additional page.
+ * separately below it on the same thermal-paper page.
  */
 
 export interface ExportPdfResult {
@@ -16,7 +16,27 @@ export interface ExportPdfResult {
 const A4_WIDTH_MM = 210;
 const A4_HEIGHT_MM = 297;
 const PAGE_MARGIN_MM = 8;
-const MINDMAP_GAP_MM = 4;
+const MINDMAP_GAP_MM = 10;
+const THERMAL_PAPER_RGB = [244, 241, 234] as const;
+
+/** Width and side padding (CSS px) of the hidden text block that html2canvas captures. */
+export const EXPORT_TARGET_WIDTH_PX = 656;
+export const EXPORT_TARGET_PADDING_PX = 36;
+/**
+ * Small bottom padding: with none, html2canvas crops the last text line by about
+ * half a line. It is subtracted again when placing the mindmap, so the gap stays 10 mm.
+ */
+export const EXPORT_TARGET_BOTTOM_PADDING_PX = 12;
+
+/**
+ * jsPDF's setFillColor() writes colours with only two decimals, so (244,241,234)
+ * becomes "0.96 0.95 0.92", which renders as (245,242,235): one level off the
+ * (244,241,234) captured images and visible as faint rectangles. This writes the
+ * same colour with four decimals so the page and the images match exactly.
+ */
+export function exactFillOperator(rgb: readonly [number, number, number]): string {
+  return `${rgb.map((c) => (c / 255).toFixed(4)).join(" ")} rg`;
+}
 
 /** Creates a safe download filename from a document title. */
 export function buildPdfFilename(title?: string): string {
@@ -30,7 +50,7 @@ export function buildPdfFilename(title?: string): string {
 
 /**
  * Captures the text export target and saves one A4 PDF. When `mindmapCanvas` is
- * supplied, its PNG is embedded below the text at the bottom of Page 1.
+ * supplied, its thermal-background PNG follows the text by exactly 10 mm.
  */
 export async function exportThermalRollToPdf(
   element: HTMLElement,
@@ -59,48 +79,68 @@ export async function exportThermalRollToPdf(
     format: "a4",
   });
 
+  // Paint the complete page first so margins, transparent dither pixels and any
+  // space after the content all remain the same thermal-paper colour.
+  pdf.setFillColor(...THERMAL_PAPER_RGB);
+  // jsPDF 2.5.x exposes internal.write at runtime but not in its typings.
+  const internal = pdf.internal as unknown as { write?: (operator: string) => void };
+  if (typeof internal.write === "function") {
+    internal.write(exactFillOperator(THERMAL_PAPER_RGB));
+  }
+  pdf.rect(0, 0, A4_WIDTH_MM, A4_HEIGHT_MM, "F");
+
   const textData = textCanvas.toDataURL("image/png");
   let usedHeightMm: number;
   let mindmapIncluded = false;
 
   if (mindmapCanvas && mindmapCanvas.width > 0 && mindmapCanvas.height > 0) {
     const contentWidth = A4_WIDTH_MM - PAGE_MARGIN_MM * 2;
+    const textHeight = (textCanvas.height / textCanvas.width) * contentWidth;
+    const textX = PAGE_MARGIN_MM;
+    const textY = PAGE_MARGIN_MM;
+    // Line the mindmap up with the text column (the capture has side padding).
+    const insetMm = (EXPORT_TARGET_PADDING_PX / EXPORT_TARGET_WIDTH_PX) * contentWidth;
+    const mindmapX = PAGE_MARGIN_MM + insetMm;
+    const mindmapWidth = contentWidth - insetMm * 2;
     const mindmapHeight = Math.min(
       62,
-      (mindmapCanvas.height / mindmapCanvas.width) * contentWidth
+      (mindmapCanvas.height / mindmapCanvas.width) * mindmapWidth
     );
-    const mindmapY = A4_HEIGHT_MM - PAGE_MARGIN_MM - mindmapHeight;
-    const textMaxHeight = mindmapY - MINDMAP_GAP_MM - PAGE_MARGIN_MM;
-    const naturalTextHeight = (textCanvas.height / textCanvas.width) * contentWidth;
-    const textHeight = Math.min(naturalTextHeight, textMaxHeight);
-    const textWidth = (textHeight / naturalTextHeight) * contentWidth;
-    const textX = (A4_WIDTH_MM - textWidth) / 2;
+    const bottomPaddingMm = (EXPORT_TARGET_BOTTOM_PADDING_PX / EXPORT_TARGET_WIDTH_PX) * contentWidth;
+    const mindmapY = textY + textHeight - bottomPaddingMm + MINDMAP_GAP_MM;
+    const contentBottom = mindmapY + mindmapHeight;
+
+    if (contentBottom > A4_HEIGHT_MM - PAGE_MARGIN_MM) {
+      throw new Error(
+        `Export content (${contentBottom.toFixed(1)}mm) exceeds the one-page A4 layout boundary.`
+      );
+    }
 
     pdf.addImage(
       textData,
       "PNG",
       textX,
-      PAGE_MARGIN_MM,
-      textWidth,
+      textY,
+      contentWidth,
       textHeight,
       undefined,
       "FAST"
     );
 
-    // The renderer dithers only the mindmap background. Labels and borders are
-    // already crisp pixels on this canvas and are embedded without re-rendering.
+    // The mindmap renderer starts with #F4F1EA. Its transparent dither pixels
+    // blend into the identically painted PDF page instead of a white rectangle.
     const mindmapData = mindmapCanvas.toDataURL("image/png");
     pdf.addImage(
       mindmapData,
       "PNG",
-      PAGE_MARGIN_MM,
+      mindmapX,
       mindmapY,
-      contentWidth,
+      mindmapWidth,
       mindmapHeight,
       undefined,
       "FAST"
     );
-    usedHeightMm = A4_HEIGHT_MM - PAGE_MARGIN_MM;
+    usedHeightMm = contentBottom;
     mindmapIncluded = true;
   } else {
     const imgWidthMm = A4_WIDTH_MM;
