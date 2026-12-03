@@ -25,7 +25,15 @@ const SAMPLE_CONTRACT: SummaryContract = {
     "The Spanish Armada was defeated in 1588.",
     "James VI of Scotland succeeded Elizabeth I in 1603.",
   ],
-  diagramPrompt: "Tudor dynasty family tree",
+  mindmap: {
+    center: "Tudor Dynasty",
+    branches: [
+      { label: "Henry VII", detail: "Bosworth, 1485" },
+      { label: "Henry VIII", detail: "Break with Rome" },
+      { label: "Mary I", detail: "Catholic restoration" },
+      { label: "Elizabeth I", detail: "Armada, 1588" },
+    ],
+  },
   pageCount: 1,
 };
 
@@ -181,9 +189,10 @@ describe("Retro Fax Machine UI & 16:9 Overlay Stage", () => {
     expect(host.querySelector('[data-testid="reading-backdrop"]')).toBeNull();
   });
 
-  it("draws non-empty labels inside nodes before applying Atkinson dithering", () => {
+  it("draws source-grounded mindmap labels cleanly after background dithering", () => {
     const fillText = vi.fn();
     const putImageData = vi.fn();
+    const addColorStop = vi.fn();
     const fakeCtx = {
       fillStyle: "",
       strokeStyle: "",
@@ -191,6 +200,8 @@ describe("Retro Fax Machine UI & 16:9 Overlay Stage", () => {
       font: "",
       textAlign: "left",
       textBaseline: "alphabetic",
+      lineCap: "butt",
+      lineJoin: "miter",
       save: vi.fn(),
       restore: vi.fn(),
       fillRect: vi.fn(),
@@ -198,17 +209,19 @@ describe("Retro Fax Machine UI & 16:9 Overlay Stage", () => {
       beginPath: vi.fn(),
       moveTo: vi.fn(),
       lineTo: vi.fn(),
+      quadraticCurveTo: vi.fn(),
       closePath: vi.fn(),
       stroke: vi.fn(),
       fill: vi.fn(),
       arc: vi.fn(),
-      ellipse: vi.fn(),
-      setLineDash: vi.fn(),
+      drawImage: vi.fn(),
+      createRadialGradient: () => ({ addColorStop }),
+      measureText: (text: string) => ({ width: text.length * 10 }),
       fillText,
       getImageData: () => ({
-        width: 608,
-        height: 140,
-        data: new Uint8ClampedArray(608 * 140 * 4),
+        width: 1200,
+        height: 280,
+        data: new Uint8ClampedArray(1200 * 280 * 4),
         colorSpace: "srgb",
       }),
       putImageData,
@@ -216,23 +229,19 @@ describe("Retro Fax Machine UI & 16:9 Overlay Stage", () => {
 
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(fakeCtx);
 
-    for (const prompt of [
-      "Tudor family tree",
-      "History timeline of fax",
-      "Process flowchart steps",
-      "Neural network layers",
-      "Circular cycle loop",
-      "Summary metrics comparison",
-    ]) {
-      fillText.mockClear();
-      act(() => {
-        root.render(<DiagramCanvas prompt={prompt} />);
-      });
-      expect(fillText.mock.calls.length).toBeGreaterThanOrEqual(4);
-      for (const [text] of fillText.mock.calls) {
-        expect(String(text).trim().length).toBeGreaterThan(0);
-      }
-      expect(putImageData).toHaveBeenCalled();
-    }
+    act(() => {
+      root.render(<DiagramCanvas mindmap={SAMPLE_CONTRACT.mindmap} />);
+    });
+
+    const texts = fillText.mock.calls.map(([text]) => String(text));
+    expect(texts).toContain("Tudor Dynasty");
+    expect(texts).toContain("Henry VII");
+    expect(texts).toContain("Bosworth, 1485");
+    expect(texts).toContain("Elizabeth I");
+    expect(putImageData).toHaveBeenCalled();
+    // Dithering finishes before any label is drawn, so text never becomes dots.
+    expect(putImageData.mock.invocationCallOrder[0]).toBeLessThan(
+      fillText.mock.invocationCallOrder[0]
+    );
   });
 });

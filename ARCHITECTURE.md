@@ -45,11 +45,19 @@ Gemini API (external)
 ## SummaryContract (the strict 1-page JSON contract)
 
 ```ts
+type MindmapBranch = {
+  label: string;          // ≤ 26 chars, factual branch from the source
+  detail?: string;       // ≤ 28 chars, optional factual source note
+};
+
 type SummaryContract = {
   title: string;           // ≤ 80 chars
   summary: string;         // ≤ 400 chars — dense paragraph overview
   takeaways: string[];     // exactly 7 items, each ≤ 200 chars
-  diagramPrompt: string;   // ≤ 80 chars — describes what to draw on canvas
+  mindmap: {
+    center: string;        // ≤ 24 chars
+    branches: MindmapBranch[]; // 4..6 branches
+  };
   pageCount: 1;            // always 1 — enforced by prompt and by PBT
 };
 ```
@@ -69,8 +77,8 @@ User input (URL or PDF text)
   → POST /api/summarize            → SummaryContract JSON
   → [client] SoundEngine starts
   → [client] ThermalRoll animates line by line
-  → [client] DiagramCanvas renders Atkinson-dithered visual
-  → [client] ExportButton generates PDF on click
+  → [client] MindmapCanvas renders a source-grounded radial mindmap (dithered background only)
+  → [client] ExportButton captures text and embeds the crisp mindmap PNG at the bottom of Page 1
 ```
 
 ---

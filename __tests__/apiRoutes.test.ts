@@ -11,78 +11,96 @@ describe("summarize API — contract schema enforcement", () => {
       "Henry VII founded the dynasty after defeating Richard III at the Battle of Bosworth Field.",
       "Henry VIII broke from Rome and established the Church of England in 1534.",
       "Edward VI continued Protestant reforms during his brief reign from 1547 to 1553.",
-      "Mary I attempted to restore Catholicism, earning the name Bloody Mary for her persecutions.",
+      "Mary I attempted to restore Catholicism during her reign.",
       "Elizabeth I presided over a golden age of exploration, theatre, and maritime power.",
-      "The dynasty ended when Elizabeth I died childless in 1603, succeeded by James VI of Scotland.",
+      "The dynasty ended when Elizabeth I died childless in 1603.",
     ],
-    diagramPrompt: "Tudor family tree showing five monarchs",
+    mindmap: {
+      center: "Tudor Dynasty",
+      branches: [
+        { label: "Henry VII", detail: "Won Bosworth, 1485" },
+        { label: "Henry VIII", detail: "Break with Rome, 1534" },
+        { label: "Edward VI", detail: "Protestant reforms" },
+        { label: "Mary I", detail: "Catholic restoration" },
+        { label: "Elizabeth I", detail: "Armada defeated, 1588" },
+      ],
+    },
     pageCount: 1 as const,
   });
 
-  it("valid Tudor contract passes", () => {
+  it("valid source-grounded Tudor contract passes", () => {
     expect(validateContract(makeValid()).ok).toBe(true);
   });
 
-  it("title at exactly 80 chars passes", () => {
+  it("enforces title, summary and takeaway limits", () => {
     expect(validateContract({ ...makeValid(), title: "T".repeat(80) }).ok).toBe(true);
-  });
-
-  it("title at 81 chars fails", () => {
-    const r = validateContract({ ...makeValid(), title: "T".repeat(81) });
-    expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.error).toContain(String(LIMITS.title));
-  });
-
-  it("summary at exactly 400 chars passes", () => {
+    expect(validateContract({ ...makeValid(), title: "T".repeat(81) }).ok).toBe(false);
     expect(validateContract({ ...makeValid(), summary: "S".repeat(400) }).ok).toBe(true);
+    expect(validateContract({ ...makeValid(), summary: "S".repeat(401) }).ok).toBe(false);
+    const atLimit = makeValid();
+    atLimit.takeaways[6] = "X".repeat(200);
+    expect(validateContract(atLimit).ok).toBe(true);
+    atLimit.takeaways[6] = "X".repeat(201);
+    expect(validateContract(atLimit).ok).toBe(false);
   });
 
-  it("summary at 401 chars fails", () => {
-    const r = validateContract({ ...makeValid(), summary: "S".repeat(401) });
-    expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.error).toContain(String(LIMITS.summary));
+  it("enforces exactly 7 takeaways", () => {
+    expect(validateContract({ ...makeValid(), takeaways: ["a", "b", "c", "d", "e"] }).ok).toBe(false);
+    expect(validateContract({ ...makeValid(), takeaways: [...makeValid().takeaways, "h"] }).ok).toBe(false);
   });
 
-  it("exactly 7 takeaways passes", () => {
-    expect(validateContract(makeValid()).ok).toBe(true);
+  it("enforces 4..6 mindmap branches", () => {
+    const base = makeValid();
+    expect(
+      validateContract({
+        ...base,
+        mindmap: { ...base.mindmap, branches: base.mindmap.branches.slice(0, 3) },
+      }).ok
+    ).toBe(false);
+    expect(
+      validateContract({
+        ...base,
+        mindmap: {
+          ...base.mindmap,
+          branches: [...base.mindmap.branches, { label: "James I" }, { label: "Extra" }],
+        },
+      }).ok
+    ).toBe(false);
   });
 
-  it("5 takeaways fails", () => {
-    expect(validateContract({ ...makeValid(), takeaways: ["a","b","c","d","e"] }).ok).toBe(false);
+  it("enforces nested mindmap string limits", () => {
+    const base = makeValid();
+    expect(
+      validateContract({
+        ...base,
+        mindmap: { ...base.mindmap, center: "C".repeat(LIMITS.mindmapCenter + 1) },
+      }).ok
+    ).toBe(false);
+    expect(
+      validateContract({
+        ...base,
+        mindmap: {
+          ...base.mindmap,
+          branches: [{ label: "L".repeat(LIMITS.mindmapBranchLabel + 1) }, ...base.mindmap.branches.slice(1)],
+        },
+      }).ok
+    ).toBe(false);
+    expect(
+      validateContract({
+        ...base,
+        mindmap: {
+          ...base.mindmap,
+          branches: [
+            { label: "Henry VII", detail: "D".repeat(LIMITS.mindmapBranchDetail + 1) },
+            ...base.mindmap.branches.slice(1),
+          ],
+        },
+      }).ok
+    ).toBe(false);
   });
 
-  it("8 takeaways fails", () => {
-    expect(validateContract({ ...makeValid(), takeaways: ["a","b","c","d","e","f","g","h"] }).ok).toBe(false);
-  });
-
-  it("takeaway at exactly 200 chars passes", () => {
-    const t = makeValid();
-    t.takeaways[6] = "X".repeat(200);
-    expect(validateContract(t).ok).toBe(true);
-  });
-
-  it("takeaway at 201 chars fails", () => {
-    const t = makeValid();
-    t.takeaways[6] = "X".repeat(201);
-    const r = validateContract(t);
-    expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.error).toContain(String(LIMITS.takeaway));
-  });
-
-  it("diagramPrompt at exactly 80 chars passes", () => {
-    expect(validateContract({ ...makeValid(), diagramPrompt: "D".repeat(80) }).ok).toBe(true);
-  });
-
-  it("diagramPrompt at 81 chars fails", () => {
-    const r = validateContract({ ...makeValid(), diagramPrompt: "D".repeat(81) });
-    expect(r.ok).toBe(false);
-  });
-
-  it("pageCount 2 fails", () => {
+  it("rejects pageCount 2 and non-object input", () => {
     expect(validateContract({ ...makeValid(), pageCount: 2 }).ok).toBe(false);
-  });
-
-  it("non-object input fails", () => {
     expect(validateContract("string").ok).toBe(false);
     expect(validateContract(null).ok).toBe(false);
   });

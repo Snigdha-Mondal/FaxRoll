@@ -10,14 +10,18 @@ These rules enforce the "strictly 1 page" guarantee. They are non-negotiable.
 | `summary` | ≤ 400 characters | Gemini prompt + client validation |
 | `takeaways` | Exactly 7 items | Gemini prompt + client validation |
 | Each takeaway | ≤ 200 characters | Gemini prompt + client validation |
-| `diagramPrompt` | ≤ 80 characters | Gemini prompt + client validation |
+| `mindmap.center` | ≤ 24 characters | Gemini prompt + client validation |
+| `mindmap.branches` | 4 to 6 items | Gemini prompt + client validation |
+| Each branch `label` | ≤ 26 characters | Gemini prompt + client validation |
+| Optional branch `detail` | ≤ 28 characters | Gemini prompt + client validation |
 | `pageCount` | Always `1` | Gemini prompt + client validation |
 
 ## ThermalRoll Export Container
 
 - Fixed size: `656px × 927px` (matches A4 210:297 proportion without exceeding 297mm).
 - `overflow: hidden` on the export container — content cannot visually bleed.
-- The `DiagramCanvas` has a fixed height (`140px`, never grows with content).
+- The mindmap canvas has fixed CSS height (`140px`) in `ThermalRoll`; its backing canvas is `1200×280` for crisp labels.
+- Atkinson dithering is restricted to mindmap background shading. Connectors, borders, labels and details are drawn cleanly afterward.
 - Font: monospaced, 14px title / 12px body.
 - Padding: 24px all sides inside the paper boundary (`p-6`).
 

@@ -88,7 +88,7 @@ full thermal roll with live AI-generated content including the canvas diagram.
 - [x] 5.1 — Wire `InputPanel` → fetch-url API → summarize API → `ThermalRoll` animation
 - [x] 5.2 — Build line-by-line roll animation (progressive `visibleSteps` reveal synced with ticks)
 - [x] 5.3 — Build Atkinson dithering algorithm in `DiagramCanvas`
-  - Programmatic geometric diagrams keyed by `diagramPrompt`
+  - Source-grounded structured mindmap keyed by `mindmap.center` and `mindmap.branches`
   - Apply 1-bit Atkinson dither (`lib/atkinsonDither.ts`) and render on canvas
 - [x] 5.4 — Add loading state: "DIALING…" / "CONNECTING…" / "RECEIVING…" status text
 - [x] 5.5 — Add error state: show friendly error message, reset button
@@ -145,7 +145,7 @@ causes layout overflow in the `ThermalRoll` export container.
 - [x] T.8 — `paperPose.test.ts` (20 tests); suite 100/100
 - [x] T.9 — Headless Chrome verification against the real Gemini flow
 - [ ] T.10 — Real-browser check at 60 fps (typing/autofill into the on-panel input, trackpad/touch orbit, every key)
-- [ ] T.11 — Labels on the 3D diagram; content-related fallback instead of the generic bar chart
+- [x] T.11 — Source-grounded structured mindmap replaces the generic prompt-keyword diagram; crisp renderer shared by 3D sheet and PDF
 - [x] T.12 — Detailed hardware (bevelled housing, seam grooves, grille, roll flanges, handset cradle, helical cord)
 - [x] T.13 — Retro office room, brighter lighting, cream body
 - [x] T.14 — Top HUD removed; controls on the sloped panel via CSS `matrix3d` overlay
@@ -153,8 +153,12 @@ causes layout overflow in the `ThermalRoll` export container.
 - [x] T.16 — Default camera: machine 76% of viewport height (measured on vertices)
 - [x] T.17 — New tests (model 17, projection 6, framing); suite 123/123
 - [x] T.18 — PDF filename double prefix fixed
-- [ ] T.19 — Diagram in the PDF; smaller file
+- [x] T.19 — Mindmap embedded at bottom of Page 1; PNG compression shrinks verified PDF from ~9.7 MB to ~221 KB
 - [ ] T.20 — Larger sheet text for 720p
+- [x] T.21 — Bounded source-grounded `mindmap` added to SummaryContract, Gemini prompt and validation
+- [x] T.22 — Shared crisp mindmap renderer: background-only dithering, clean text/borders/connectors
+- [x] T.23 — Nested mindmap PBT + renderer/export tests; suite 117/117
+- [x] T.24 — Real Gemini + 3D sheet + one-page PDF verified on isolated localhost:3002
 
 ---
 

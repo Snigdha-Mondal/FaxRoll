@@ -12,6 +12,26 @@ import { LIMITS, type SummaryContract } from "@/types/summaryContract";
 // Enable React 18 act() environment flag for jsdom
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 
+const nonBlankText = (maxLength: number) =>
+  fc
+    .string({ minLength: 0, maxLength: maxLength - 1 })
+    .map((suffix) => `X${suffix}`);
+
+const branchArb = fc.record({
+  label: nonBlankText(LIMITS.mindmapBranchLabel),
+  detail: fc.option(nonBlankText(LIMITS.mindmapBranchDetail), {
+    nil: undefined,
+  }),
+});
+
+const mindmapArb = fc.record({
+  center: nonBlankText(LIMITS.mindmapCenter),
+  branches: fc.array(branchArb, {
+    minLength: LIMITS.mindmapBranchMin,
+    maxLength: LIMITS.mindmapBranchMax,
+  }),
+});
+
 const validContractArb: fc.Arbitrary<SummaryContract> = fc.record({
   title: fc.string({ minLength: 1, maxLength: LIMITS.title }),
   summary: fc.string({ minLength: 1, maxLength: LIMITS.summary }),
@@ -19,7 +39,7 @@ const validContractArb: fc.Arbitrary<SummaryContract> = fc.record({
     minLength: LIMITS.takeawayCount,
     maxLength: LIMITS.takeawayCount,
   }),
-  diagramPrompt: fc.string({ minLength: 1, maxLength: LIMITS.diagramPrompt }),
+  mindmap: mindmapArb,
   pageCount: fc.constant(1 as const),
 });
 
@@ -107,7 +127,7 @@ describe("Phase 7 PBT — 1-page overflow guarantee", () => {
         expect(summaryEl).not.toBeNull();
         expect(takeawayList).not.toBeNull();
         expect(canvas).not.toBeNull();
-        expect(canvas!.height).toBe(140);
+        expect(canvas!.height).toBe(280);
 
         const items = Array.from(takeawayList!.querySelectorAll("li span:last-child"));
         expect(items).toHaveLength(LIMITS.takeawayCount);
@@ -148,7 +168,16 @@ describe("Phase 7 PBT — 1-page overflow guarantee", () => {
             title,
             summary,
             takeaways,
-            diagramPrompt: "D".repeat(LIMITS.diagramPrompt),
+            mindmap: {
+              center: "C".repeat(LIMITS.mindmapCenter),
+              branches: Array.from(
+                { length: LIMITS.mindmapBranchMax },
+                (_, i) => ({
+                  label: `${i}`.padEnd(LIMITS.mindmapBranchLabel, "L"),
+                  detail: "D".repeat(LIMITS.mindmapBranchDetail),
+                })
+              ),
+            },
             pageCount: 1,
           };
 
@@ -182,7 +211,15 @@ describe("Phase 7 PBT — 1-page overflow guarantee", () => {
           title: badTitle,
           summary: "ok",
           takeaways: ["1", "2", "3", "4", "5", "6", "7"],
-          diagramPrompt: "diagram",
+          mindmap: {
+            center: "Topic",
+            branches: [
+              { label: "One" },
+              { label: "Two" },
+              { label: "Three" },
+              { label: "Four" },
+            ],
+          },
           pageCount: 1,
         });
         expect(res.ok).toBe(false);
@@ -196,7 +233,15 @@ describe("Phase 7 PBT — 1-page overflow guarantee", () => {
           title: "ok",
           summary: badSummary,
           takeaways: ["1", "2", "3", "4", "5", "6", "7"],
-          diagramPrompt: "diagram",
+          mindmap: {
+            center: "Topic",
+            branches: [
+              { label: "One" },
+              { label: "Two" },
+              { label: "Three" },
+              { label: "Four" },
+            ],
+          },
           pageCount: 1,
         });
         expect(res.ok).toBe(false);
@@ -210,7 +255,63 @@ describe("Phase 7 PBT — 1-page overflow guarantee", () => {
           title: "ok",
           summary: "ok",
           takeaways: ["1", "2", "3", "4", "5", "6", badTakeaway],
-          diagramPrompt: "diagram",
+          mindmap: {
+            center: "Topic",
+            branches: [
+              { label: "One" },
+              { label: "Two" },
+              { label: "Three" },
+              { label: "Four" },
+            ],
+          },
+          pageCount: 1,
+        });
+        expect(res.ok).toBe(false);
+      }),
+      { numRuns: 100 }
+    );
+
+    const invalidMindmapArb = fc.oneof(
+      fc.record({
+        center: fc.string({ minLength: LIMITS.mindmapCenter + 1, maxLength: 60 }),
+        branches: fc.constant([
+          { label: "One" },
+          { label: "Two" },
+          { label: "Three" },
+          { label: "Four" },
+        ]),
+      }),
+      fc.record({
+        center: fc.constant("Topic"),
+        branches: fc.array(branchArb, { minLength: 0, maxLength: 3 }),
+      }),
+      fc.record({
+        center: fc.constant("Topic"),
+        branches: fc.array(branchArb, { minLength: 7, maxLength: 9 }),
+      }),
+      fc.record({
+        center: fc.constant("Topic"),
+        branches: fc.tuple(
+          fc.record({
+            label: fc.string({
+              minLength: LIMITS.mindmapBranchLabel + 1,
+              maxLength: 60,
+            }),
+          }),
+          branchArb,
+          branchArb,
+          branchArb
+        ),
+      })
+    );
+
+    fc.assert(
+      fc.property(invalidMindmapArb, (mindmap) => {
+        const res = validateContract({
+          title: "ok",
+          summary: "ok",
+          takeaways: ["1", "2", "3", "4", "5", "6", "7"],
+          mindmap,
           pageCount: 1,
         });
         expect(res.ok).toBe(false);

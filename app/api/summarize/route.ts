@@ -17,7 +17,15 @@ Schema:
     "<detailed key point 6, max 185 characters>",
     "<detailed key point 7, max 185 characters>"
   ],
-  "diagramPrompt": "<short 4-8 word diagram label, e.g. 'Tudor dynasty family tree', STRICTLY max 65 characters>",
+  "mindmap": {
+    "center": "<concise central topic, max 24 characters>",
+    "branches": [
+      {
+        "label": "<key factual branch, max 26 characters>",
+        "detail": "<optional short factual sub-note, max 28 characters>"
+      }
+    ]
+  },
   "pageCount": 1
 }
 
@@ -25,7 +33,10 @@ Rules:
 - Exactly 7 takeaways. Never fewer, never more.
 - Make each takeaway dense and informative within 185 characters.
 - The summary paragraph should be dense with facts, dates, and names within 360 characters.
-- Keep diagramPrompt concise (max 65 characters).
+- mindmap.branches MUST contain 4 to 6 distinct branches.
+- Ground every mindmap center, label, and detail strictly in facts explicitly present in the Document text. Do not infer, generalize, invent, or use outside knowledge.
+- Prefer concrete names, dates, causes, components, stages, or outcomes from the source. If the source does not support a detail, omit that branch's detail property.
+- Keep the center <= 24 characters, every branch label <= 26 characters, and every detail <= 28 characters.
 - pageCount is always the number 1.
 - Return only the JSON object. No explanation, no markdown, no code fences.
 

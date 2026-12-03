@@ -89,7 +89,13 @@ app/page.tsx (root page)
   title: string;        // ≤ 80 chars
   summary: string;      // ≤ 400 chars
   takeaways: string[];  // exactly 7 items, each ≤ 200 chars
-  diagramPrompt: string; // ≤ 80 chars
+  mindmap: {
+    center: string; // ≤ 24 chars
+    branches: Array<{
+      label: string; // ≤ 26 chars
+      detail?: string; // ≤ 28 chars
+    }>; // 4..6, all grounded in source text
+  };
   pageCount: 1;
 }
 
@@ -114,12 +120,21 @@ Schema:
     "<detailed key point 6, max 200 characters>",
     "<detailed key point 7, max 200 characters>"
   ],
-  "diagramPrompt": "<one-line description of a simple diagram that best illustrates the topic, max 80 characters>",
+  "mindmap": {
+    "center": "<central topic, max 24 characters>",
+    "branches": [
+      {
+        "label": "<factual branch from source, max 26 characters>",
+        "detail": "<optional factual source note, max 28 characters>"
+      }
+    ]
+  },
   "pageCount": 1
 }
 
 Rules:
-- Exactly 7 takeaways. Never fewer, never more.
+- Exactly 7 takeaways and 4–6 mindmap branches.
+- Every mindmap center, label and detail must be grounded strictly in facts explicitly present in the source text.
 - Every string field must fit within its character limit.
 - pageCount is always 1.
 - Return only the JSON object. No explanation, no markdown.
@@ -188,9 +203,10 @@ Steps:
    c. Distribute error × (1/8) to the 6 neighbors above.
 3. Render the resulting 1-bit pixel grid onto the canvas.
 
-For the demo, the source "image" is a programmatically generated pattern based on the
-`diagramPrompt` string (e.g., a simple line diagram or noise field). This avoids any
-dependency on external images.
+Atkinson dithering is applied only to the mindmap's subtle background shading.
+`lib/mindmapCanvas.ts` then draws the center node, 4–6 branch boxes, connectors,
+node borders, factual labels and optional details cleanly on top. This preserves
+the thermal texture without turning text into dots. No external image is used.
 
 ---
 

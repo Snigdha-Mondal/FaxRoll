@@ -55,7 +55,7 @@ const ThermalRoll = forwardRef<HTMLDivElement, ThermalRollProps>(
             visibleCount={showAll ? 7 : 7}
           />
           <div className="mt-auto pt-2">
-            <DiagramCanvas prompt={contract.diagramPrompt} />
+            <DiagramCanvas mindmap={contract.mindmap} />
           </div>
         </div>
       </div>

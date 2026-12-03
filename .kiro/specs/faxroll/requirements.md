@@ -68,7 +68,10 @@ cheat sheet so that I can absorb it quickly.
    - `title`: string, ≤ 80 characters
    - `summary`: string, ≤ 400 characters
    - `takeaways`: string[], exactly 7 items, each ≤ 200 characters
-   - `diagramPrompt`: string, ≤ 80 characters
+   - `mindmap.center`: string, ≤ 24 characters
+   - `mindmap.branches`: 4–6 objects
+     - `label`: string, ≤ 26 characters, fact grounded in source text
+     - `detail`: optional string, ≤ 28 characters, fact grounded in source text
    - `pageCount`: number, always 1
 
 4. WHEN Gemini returns malformed JSON or a contract that fails validation
@@ -124,20 +127,21 @@ it feels like a real fax arriving.
 
 ---
 
-### Requirement 6: Atkinson-Dithered Canvas Diagram
+### Requirement 6: Source-Grounded Thermal Mindmap
 
-**User Story**: As a user, I want to see a black-and-white diagram that reinforces the
-thermal-print aesthetic.
+**User Story**: As a user, I want a readable mindmap grounded in my source so that the
+visual reinforces facts instead of showing a generic chart.
 
 **Acceptance Criteria**:
 
 1. WHEN the thermal roll renders
-   THEN `DiagramCanvas` applies Atkinson dithering to produce a 1-bit (black/white) image
-   on an HTML5 Canvas element.
+   THEN `DiagramCanvas` draws `SummaryContract.mindmap` as a center node connected to 4–6 factual branch boxes split left and right.
 
-2. The canvas MUST have a fixed height that does not grow with content.
+2. Every label and optional detail MUST come from the validated Gemini response, which is instructed to use only facts explicitly present in the source text.
 
-3. The dithering algorithm MUST be implemented in-house with no third-party dithering library.
+3. Labels MUST automatically wrap or shrink inside their nodes. Dithering MUST be restricted to background shading; connectors, borders and text are drawn cleanly afterward.
+
+4. The canvas MUST have a fixed CSS height that does not grow with content, and the Atkinson implementation MUST remain in-house.
 
 ---
 
@@ -152,10 +156,9 @@ print or save the cheat sheet.
    THEN a "Download 1-Page PDF" button is visible.
 
 2. WHEN the user clicks the button
-   THEN `html2canvas` captures the ThermalRoll export container and `jsPDF` packages it
-   as a single A4 page PDF, downloaded to the user's device.
+   THEN `html2canvas` captures the text block and `jsPDF` embeds both that capture and the rendered mindmap PNG on one A4 page.
 
-3. The downloaded PDF MUST fit exactly one A4 page with no overflow or cropping of content.
+3. The mindmap MUST appear at the bottom of Page 1 below the 7 takeaways, and the PDF MUST fit exactly one page with no overflow or cropping.
 
 ---
 

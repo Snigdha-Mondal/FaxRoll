@@ -8,6 +8,7 @@ import { validateContract } from "@/lib/validateContract";
 import { getSoundEngine, resetSoundEngine } from "@/lib/soundEngine";
 import { extractPdfText } from "@/lib/pdfExtractor";
 import { exportThermalRollToPdf } from "@/lib/exportPDF";
+import { renderMindmapCanvas } from "@/lib/mindmapCanvas";
 
 // Dynamically import the Three.js scene — avoids SSR and splits the ~600 KB bundle
 const FaxMachine3D = dynamic(() => import("@/components/FaxMachine3D"), {
@@ -121,8 +122,12 @@ export default function Home() {
   const handleExport = useCallback(async () => {
     if (!contract || !exportDivRef.current) return;
     try {
-      // exportThermalRollToPdf builds the "faxroll-<slug>.pdf" filename from the title itself
-      await exportThermalRollToPdf(exportDivRef.current, contract.title);
+      const mindmapCanvas = renderMindmapCanvas(contract.mindmap);
+      await exportThermalRollToPdf(
+        exportDivRef.current,
+        contract.title,
+        mindmapCanvas
+      );
     } catch (e) {
       console.error("PDF export failed:", e);
     }
@@ -153,8 +158,8 @@ export default function Home() {
       />
 
       {/*
-        Hidden A4 export target — rendered off-screen, captured by html2canvas.
-        This preserves the existing exportPDF.ts pipeline unchanged.
+        Hidden text export target — captured by html2canvas. The crisp mindmap is
+        rendered separately to canvas and embedded at the bottom of Page 1 by jsPDF.
       */}
       {contract && (
         <div
@@ -165,15 +170,14 @@ export default function Home() {
             top: "-9999px",
             left: "-9999px",
             width: "656px",
-            height: "927px",
-            overflow: "hidden",
+            overflow: "visible",
             backgroundColor: "#F4F1EA",
             fontFamily: "monospace",
             padding: "36px",
             boxSizing: "border-box",
           }}
         >
-          {/* Minimal text render for PDF — same content as 3D paper texture */}
+          {/* Text block only; the mindmap canvas is embedded separately below it. */}
           <div style={{ borderBottom: "1px solid #ccc", paddingBottom: 8, marginBottom: 8 }}>
             <div style={{ fontSize: 10, color: "#666", fontFamily: "monospace" }}>
               TO: STUDENT &nbsp;|&nbsp; FROM: FAXROLL &nbsp;|&nbsp; PAGE 1 OF 1

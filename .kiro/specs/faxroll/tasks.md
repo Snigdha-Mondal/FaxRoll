@@ -105,7 +105,7 @@ Status: [ ] not started, [x] done, [~] in progress.
 - [x] T.8 `__tests__/paperPose.test.ts` (20 tests); full suite 100/100; `tsc --noEmit` clean
 - [x] T.9 Headless Chrome run at 1280x720 against the real Gemini flow: feed, rest, read, Esc, re-read, click outside
 - [ ] T.10 Real-browser check at 60 fps on `localhost:3000`, including typing or autofill into the on-panel input, trackpad/touch orbit and every key (user)
-- [ ] T.11 Labels on the 3D paper diagram; replace the generic bar-chart fallback with something tied to the content
+- [x] T.11 Replace prompt-keyword diagrams with a source-grounded structured mindmap (`center` + 4–6 factual branches with optional details); crisp radial renderer shared by 3D paper and `DiagramCanvas`, with dithering restricted to the background
 - [x] T.12 Detailed hardware modelled on `public/fax-machine.png`: bevelled `ExtrudeGeometry` housing with dark seam grooves, speaker grille, roll trough with two vertical flanges, arched handset on a cradle, helical coiled cord onto the desk (`lib/faxMachineModel.ts`)
 - [x] T.13 Warm retro office room: dark vertical paneling above a trim rail, blue-grey band, oak desk, cream `#e8d9bc` body, brighter studio lighting
 - [x] T.14 Top HUD bar removed; controls pinned to the sloped panel as an HTML overlay warped by a CSS `matrix3d` homography (`lib/projectOverlay.ts`): URL/PDF switch, sound switch, input slot, `FAX IT` / `DOWNLOAD IT` / `FAX ANOTHER` keys with press states
@@ -113,9 +113,13 @@ Status: [ ] not started, [x] done, [~] in progress.
 - [x] T.16 Default camera distance 3.3, elevation 0.70, look-at (0, 1.35, 1.0): machine 76% of viewport height; framing measured on real vertices, not bounding-box corners
 - [x] T.17 Tests: `faxMachineModel` (17), `projectOverlay` (6), framing; suite 123/123; headless Chrome with real mouse events through the warp
 - [x] T.18 PDF filename fixed (it was saved as `faxroll-faxroll-...pdf`)
-- [ ] T.19 Put the dithered sheet (with the diagram) into the PDF and shrink the ~9.7 MB file (`app/page.tsx` export div is text-only; `addImage` has no compression)
+- [x] T.19 Embed the rendered mindmap canvas as a PNG at the bottom of Page 1; keep one page; compress both PDF images (`FAST`), reducing the verified sample from ~9.7 MB to ~221 KB
 - [ ] T.20 Larger body text on the sheet texture so it reads at 720p (`lib/paperTexture.ts`)
 
+- [x] T.21 `SummaryContract` + Gemini prompt + normalizer/validator: bounded `mindmap` (`center ≤24`, `4..6` branches, `label ≤26`, optional `detail ≤28`), strict source-grounding instructions and retry on invalid structure
+- [x] T.22 `lib/mindmapCanvas.ts`: horizontal radial layout, automatic wrapping/font fitting, background-only Atkinson texture, clean connectors/borders/text; shared by 3D paper, legacy `DiagramCanvas`, and PDF
+- [x] T.23 PBT updated with arbitrary valid/invalid nested mindmaps; renderer/layout/export tests; full suite 117/117 across 14 files
+- [x] T.24 Verified on isolated `localhost:3002` with the real Fax Wikipedia source: Gemini returned 5 grounded branches; 3D read-mode sheet showed crisp labels/details; downloaded PDF was Page 1 of 1 with the readable mindmap at the bottom, 221,219 bytes, zero browser errors
 ## Phase 8 — Deploy & Polish 🔒
 
 - [ ] 8.1 🔒 Vercel deploy (set GEMINI_API_KEY)

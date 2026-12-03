@@ -6,7 +6,7 @@
 
 **Current phase**: Phase 8 — Deploy & Polish  
 **Last session**: 2026-12-03  
-**Build**: 🟢 `tsc --noEmit` clean, `vitest run` 123/123 pass (13 test files)  
+**Build**: 🟢 `tsc --noEmit` clean, `vitest run` 117/117 pass (14 test files)  
 **Blocking issues**: None — requires Vercel deploy + `GEMINI_API_KEY` in Vercel env (🔒 user action)
 
 ---
@@ -27,7 +27,7 @@
 - [x] docs/README.md and docs/adr/ initialized
 - [x] **Phases 0–4 complete** (`feat/phase-0-scaffold` through `feat/phase-4-pdf-extraction`)
 - [x] **Phase 5 — Full Happy Path + SummaryContract + Atkinson Dithering**:
-  - Updated `SummaryContract` (`title ≤ 80`, `summary ≤ 400`, `7 × takeaways ≤ 200`, `diagramPrompt ≤ 80`, `pageCount: 1`)
+  - Updated `SummaryContract` (`title ≤ 80`, `summary ≤ 400`, `7 × takeaways ≤ 200`, `pageCount: 1`; visual field later migrated from `diagramPrompt` to the structured `mindmap` recorded below)
   - Implemented `SummaryBlock.tsx`, updated `TitleBlock.tsx` and `TakeawayList.tsx` with `[overflow-wrap:anywhere]`
   - Implemented `lib/atkinsonDither.ts` (1-bit Atkinson dithering) and programmatic diagrams in `DiagramCanvas.tsx` (`608×140`)
   - Updated `ThermalRoll.tsx` to `656px × 927px` (A4 210:297 ratio, `≤ 297mm`) with `p-6`, `overflow-hidden`, and progressive `visibleSteps` (1..11) line-by-line roll animation synced with `engine.tick()` in `app/page.tsx`
@@ -81,6 +81,12 @@
   5. **Unchanged behaviour**: slit paper feed (`FEED`), skewed rest pose, click-to-read, `soundEngine`, `pdfExtractor`, PDF export.
   - Also fixed: the PDF was saved as `faxroll-faxroll-….pdf` (`page.tsx` passed an already-built filename into a function that builds it); paper uses a Lambert material (no specular haze); hint pill moved to the bottom-left so it no longer covers the resting sheet; `LIGHT_SCALE` 2.0 → 1.45 (cream was washing out to pale yellow).
   - **Evidence**: `tsc --noEmit` exit 0; `vitest run` 123/123 (new: 17 model tests for bounds, slit height/width, panel tilt and plate placement, control-region rectangle and aspect, LED above controls, grille slat count, flanges bracket the roll, handset arch and dog-bone width, cord start/drape/never below the desk/helix; 6 projection tests for the homography corners, diagonal-intersection centre, affine fallback, matrix3d slot order; the framing test now measures real vertices). Headless Chrome on an isolated copy of the project, real mouse events and a real Gemini call: no old HUD in the DOM; reset button 20 px from the corner at z-30; `elementFromPoint` at each control's centre returns that control through the warp (URL/PDF rocker, sound rocker, URL input, `FAX IT`, `DOWNLOAD IT`, `FAX ANOTHER`); typing into the input worked; feed, rest, `DOWNLOAD IT` wrote a 1-page PDF named `faxroll-history-and-capabilities-of-fax-technology.pdf`; read mode hid the overlay and Esc restored it; an orbit drag kept the overlay pinned (upside-down from behind, as a real surface would be) without toggling read mode; `RESET VIEW` restored it; zero console warnings or errors.
+- [x] **Source-grounded mindmap + PDF parity**:
+  1. `SummaryContract` now contains `mindmap.center` (≤24 chars) and 4–6 factual branches (`label` ≤26, optional `detail` ≤28); `diagramPrompt` is removed. Gemini is instructed to use only facts explicitly present in the URL/PDF source, omit unsupported details, and retry if nested validation fails. Normalization clamps nested strings but never invents or pads branches.
+  2. `lib/mindmapCanvas.ts` draws one shared horizontal radial mindmap for `DiagramCanvas`, the 3D paper texture and PDF: center node; branches split left/right; elbow connectors; automatic wrapping/font fitting; optional details. Atkinson dithering is applied only to faint background shading; connectors, borders and text are drawn afterward, so labels remain crisp.
+  3. `DOWNLOAD IT` captures the text block, calls `mindmapCanvas.toDataURL("image/png")`, and embeds that PNG at the bottom of Page 1 with `doc.addImage`. Both images use `FAST` compression. The verified Fax sample fell from ~9.7 MB to **221,219 bytes**.
+  4. PBT now generates arbitrary valid nested mindmaps (4–6 branches) and invalid center/count/label cases while retaining the strict 1-page bounds. New layout/fit/render-order tests cover 4, 5 and 6 branches, non-overlap, wrapping, and dither-before-text. PDF tests assert two images, a gap between text and mindmap, no `addPage`, and Page 1 bounds.
+  - **Evidence**: `tsc --noEmit` exit 0; `vitest run` 117/117 across 14 files. On isolated `localhost:3002`, the live Fax Wikipedia source returned 5 grounded branches (`Alexander Bain / British patent 9745`, `Giovanni Caselli / Pantelegraph service`, `Shelford Bidwell / Scanning phototelegraph`, `Richard H. Ranger / Wireless photoradiogram`, `Western Union / Deskfax`). The 3D read-mode sheet showed crisp labels/details over a background-only dither. The downloaded PDF viewer showed Page `1 / 1`, the mindmap at the bottom, 4 image objects (text and mindmap plus PNG masks), and zero browser issues.
 
 ---
 
@@ -111,6 +117,9 @@
 | 2026-12-03 | Removed the raycasted 3D `FAX IT` / `DOWNLOAD IT` buttons | They would sit under the new on-panel controls and duplicate them |
 | 2026-12-03 | Default camera moved to distance `3.3`, elevation `0.70` (40°), look-at `(0, 1.35, 1.0)` | Your 75–80% target is now reachable (76% of the height on the real silhouette). 40° faces the panel squarely (0.89), which keeps the on-panel controls legible, and shows the top deck as in the reference photo. My first estimate for the new machine used bounding-box corners (76% × 67%) and overstated what the screenshot showed (about 72% × 52%), so framing is now measured on the machine's real vertices |
 | 2026-12-03 | `LIGHT_SCALE` 2.0 → 1.45; paper uses `MeshLambertMaterial` | With the extra front fill, 2.0 washed the cream plastic out to pale yellow; a specular term hazed the small text on the sheet |
+| 2026-12-03 | Replaced `diagramPrompt` with a bounded, source-grounded `mindmap` | Prompt-keyword diagrams produced generic or factually unrelated graphics. Structured center/branches let Gemini select explicit source facts and let validation enforce layout-safe lengths/counts |
+| 2026-12-03 | One shared mindmap renderer for 3D paper, legacy `DiagramCanvas`, and PDF | Prevents visual drift. Background dithering happens before crisp connectors/borders/text, so the retro texture cannot destroy labels |
+| 2026-12-03 | PDF embeds text capture and mindmap PNG separately on one A4 page | Ensures the downloaded sheet matches the 3D output. `FAST` image compression reduced the verified sample to 221,219 bytes without adding a page |
 
 ---
 
@@ -120,9 +129,7 @@
 - Several `next dev` instances share this project's `.next` folder (one was already running on 3000 and another on 3001 before I started). That corrupted the webpack cache during testing (`Restoring pack … failed`, then `/api/fetch-url` returning 404). If the dev server misbehaves, stop all of them and delete `.next` before restarting. The OneDrive location also makes cache writes flaky.
 - At the default camera only about 18% of the resting sheet is on screen (its header end); the diagram end is below the frame until you click the sheet to read it. The machine was prioritised at 76% of the viewport height. Trade-off recorded in the Decisions Log.
 - At 1280×720 the sheet's body text is about 7 px on screen in read mode (11 px on the texture). It is crisp enough at 1080p but hard to read at 720p. Larger fonts in `lib/paperTexture.ts` would fix it (the diagram area has spare room).
-- The exported PDF is about 9.7 MB for one page (`lib/exportPDF.ts` calls `addImage` without a compression argument, so the PNG is probably embedded uncompressed; passing `"FAST"` is the likely fix, untested), and it contains the title, overview and takeaways but **not the diagram**: the hidden export div in `app/page.tsx` is text-only, not the dithered sheet shown on screen. Neither was introduced today, both were found while testing the download.
 - The 3D handset is a simplified contoured shape, not a copy of the photo's long handset, and it lies along the top deck rather than running down onto the panel.
-- The diagram on the 3D paper has no labels, and any prompt that does not contain a known keyword falls back to a generic bar chart that does not relate to the content. The earlier "crisp labels" requirement is not met on the 3D paper (the old CSS `DiagramCanvas` had labels; `FaxMachine3D`'s own diagram helper does not). Not part of the four fixes, logged as T.11.
 - Sandbox blocks creating `.git/*.lock` files (`Permission denied`), so git commits/branches should be run by the user outside the sandbox (or with explicit permission).
 
 ---
@@ -131,7 +138,7 @@
 
 Start at: `AGENTS.md` → `ENGINEERING_PLAYBOOK.md` → this file → `BACKLOG.md` Phase 8.
 
-Hardware + on-machine controls are in (see "Detailed hardware + controls on the machine"). Where things live: machine geometry and its dimensions in `lib/faxMachineModel.ts` (DOM-free, unit-tested); overlay projection maths in `lib/projectOverlay.ts`; paper feed/read/camera constants in `lib/paperPose.ts` (`FEED`, `READ`, `DEFAULT_VIEW`); the controls markup, scene and lighting (`LIGHT_SCALE`) in `components/FaxMachine3D.tsx`. The overlay's pixel size (`OVERLAY_SIZE`) fixes the aspect of the on-panel control region, so changing one means checking the other (a test covers it).
+Hardware + on-machine controls and the source-grounded mindmap are in. Where things live: machine geometry in `lib/faxMachineModel.ts`; overlay projection in `lib/projectOverlay.ts`; feed/read/camera constants in `lib/paperPose.ts`; controls and scene in `components/FaxMachine3D.tsx`; mindmap layout/drawing in `lib/mindmapCanvas.ts`; 3D sheet composition in `lib/paperTexture.ts`; PDF placement/compression in `lib/exportPDF.ts`.
 
 To see more of the resting sheet, pull the camera back: edit `DEFAULT_VIEW` and the thresholds in the "default camera framing" test. A bigger machine costs resting-sheet visibility (76% of the height leaves ~18% of the sheet in frame).
 
@@ -140,5 +147,5 @@ Run your own `npm run dev` (stop any older ones first, they share `.next`) and c
 2. Type or paste a URL into the slot, press the orange `FAX IT` key → dial tones, readout and green window change, paper slides out of the bottom slit
 3. Flip URL/PDF and sound switches; press and hold a key to see it squash
 4. Click the sheet → it stands up facing the camera and the controls fade; Esc or a click outside returns it
-5. `DOWNLOAD IT` saves a PDF; `FAX ANOTHER` resets; drag to orbit (controls stay on the panel), `↺ RESET VIEW` returns
-6. Next: diagram labels (T.11), PDF diagram + size, `git push origin main`, then deploy to Vercel (Phase 8.1 🔒)
+5. `DOWNLOAD IT` saves Page 1 of 1 with the same factual mindmap at the bottom; `FAX ANOTHER` resets; drag to orbit, then `↺ RESET VIEW`
+6. Next: larger body text at 720p (T.20), `git push origin main`, then deploy to Vercel (Phase 8.1 🔒)
