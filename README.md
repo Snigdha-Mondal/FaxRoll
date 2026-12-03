@@ -4,7 +4,7 @@
 
 ### Live demo: [https://fax-roll.vercel.app/](https://fax-roll.vercel.app/)
 
-FaxRoll resurrects the 1980s thermal fax machine as a UI metaphor for AI-powered document summarization. Paste any public URL or upload a PDF (up to 10 MB), click **FAX IT**, and watch a strict 1-page cheat sheet feed out of the fax slot line by line with period-accurate synthesized DTMF dial tones, handshake chirps, and printer ticks (all via the Web Audio API), topped off with an in-house 1-bit Atkinson-dithered diagram and a one-click single-page A4 PDF download. Built for **Kiroween 2026** (Resurrection + Best Student Project).
+FaxRoll resurrects the 1980s thermal fax machine as a UI metaphor for AI-powered document summarization. Paste any public URL or upload a PDF (up to 10 MB), click **FAX IT**, and watch a strict 1-page cheat sheet feed out of the fax slot line by line with period-accurate synthesized DTMF dial tones, handshake chirps, and printer ticks (all via the Web Audio API), topped off with a mindmap built from the facts in your source (crisp labels over a retro in-house Atkinson-dithered texture) and a one-click single-page A4 PDF download. Built for **Kiroween 2026** (Resurrection + Best Student Project).
 
 - **Live URL**: [https://fax-roll.vercel.app/](https://fax-roll.vercel.app/)
 - **License**: [MIT](./LICENSE)
@@ -52,7 +52,8 @@ This entry is for Kiroween 2026, whose category is **Resurrection**, so the ques
 - **AI Summarization**: Google Gemini API (`gemini-flash-lite-latest`) via server-side `/api/summarize`
 - **PDF Text Extraction**: `pdfjs-dist` (runs 100% client-side, no server upload)
 - **Audio**: Native Web Audio API (runtime-synthesized DTMF, handshake sweep, and line ticks; zero audio files)
-- **Graphics**: HTML5 Canvas + custom in-house Atkinson 1-bit dithering
+- **3D Scene**: Three.js (`three` 0.187), a real-time WebGL fax machine you can orbit, with the controls pinned to its front panel as HTML warped by a CSS `matrix3d`
+- **Graphics**: HTML5 Canvas for the source-grounded mindmap, with custom in-house Atkinson 1-bit dithering used only for the background texture so labels stay crisp
 - **PDF Export**: `html2canvas` + `jsPDF` (strict 1-page A4 export)
 - **Testing**: Vitest + `fast-check` property-based tests (1-page overflow guarantee)
 
