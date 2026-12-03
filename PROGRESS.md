@@ -4,10 +4,10 @@
 
 ## Status
 
-**Current phase**: Photorealistic 16:9 Fax Machine Stage (ready for browser alignment check on localhost:3000)  
+**Current phase**: Phase 8 — Deploy & Polish  
 **Last session**: 2026-12-01  
-**Build**: 🟢 `tsc --noEmit` clean, `vitest run` 80/80 pass (10 test files)  
-**Blocking issues**: Chrome DevTools remote debugging unavailable locally; Vercel CLI/deploy requires user confirmation & Vercel auth
+**Build**: 🟢 `tsc --noEmit` clean, `vitest run` 80/80 pass  
+**Blocking issues**: None — requires Vercel deploy + `GEMINI_API_KEY` in Vercel env (🔒 user action)
 
 ---
 
@@ -53,10 +53,19 @@
   - Upgraded `DiagramCanvas.tsx` so every diagram type (`tree`, `timeline`, `flowchart`, `network`, `cycle`, `barchart`) renders crisp non-empty labels inside every node before 1-bit Atkinson dithering
   - Updated `PaperExitSlot.tsx` with `ResizeObserver`-scaled sheet matching the physical slot width, `overflow-hidden` bottom-slot diagram-first emergence, `-6deg` desk resting pose, and click-to-straighten (`0deg`) reading modal
   - Expanded `__tests__/retroFaxUI.test.tsx` (4 tests covering overlay alignment, LED states, bottom-slot feed, and non-empty node labels across all 6 diagram types)
-- [x] **Phase 8 Prep**:
-  - Created `README.md` with description, tech stack, setup, and verification commands
-  - Audited tracked files (`git ls-files .kiro LICENSE .env*`): `.kiro/` and `LICENSE` tracked, `.env.local` excluded
-  - Synced `ARCHITECTURE.md`, `BACKLOG.md`, `.kiro/steering/layout-rules.md`, `.kiro/specs/faxroll/requirements.md`, `design.md`, and `tasks.md`
+- [x] **Three.js Real-Time 3D Scene** (`FaxMachine3D.tsx`, ADR-003):
+  - Full-viewport WebGL canvas: procedural wood desk, PCFSoftShadowMap, ambient + directional lights
+  - Assembled 3D fax machine: chassis, sloped panel, paper cradle, roll cylinder, coiled cord, handset
+  - Live LED CanvasTexture: FAXROLL → DIALING... → CONNECTING → RECEIVING.. → COMPLETE
+  - Paper feed: PlaneGeometry (24 segments), curl via vertex displacement, -5deg resting angle
+  - Click-to-read: Raycaster paper hit → spring paper upright → Esc to return
+  - Raycasted 3D FAX IT / DOWNLOAD IT buttons on sloped panel
+  - Constrained OrbitControls + Reset View HUD button
+  - SummaryContract → offscreen canvas → CanvasTexture on paper mesh
+  - Dynamic import (ssr:false) keeps Three.js out of SSR bundle
+  - `three@0.187.0` + `@types/three@0.187.0` added (MIT)
+  - `tsc --noEmit` ✅ clean, `vitest run` ✅ 80/80 pass
+  - Committed on `main` (1b7e6eb)
 
 ---
 
@@ -77,7 +86,8 @@
 | 2026-11-30 | jsPDF + html2canvas for export | Pure client-side, widely tested, no server roundtrip for export |
 | 2026-11-30 | Web Audio API only, no audio files | Zero copyright risk, no CDN dependency, works offline |
 | 2026-12-01 | Switched Gemini model from `gemini-1.5-flash` → `gemini-flash-lite-latest` | `gemini-1.5-flash` returned 404 for this API key; live model discovery confirmed `gemini-flash-lite-latest` as the working fast model |
-| 2026-12-01 | SummaryContract expanded to `title ≤ 80`, `summary ≤ 400`, `7 × takeaways ≤ 200`; `ThermalRoll` sized `656px × 927px` | Produces richer study cheat sheets while keeping exact A4 ratio (`927 / 656 * 210 = 296.75mm ≤ 297mm`) with ~34–87px headroom |
+| 2026-12-01 | Replaced CSS/PNG fax machine UI with Three.js 3D scene | Enables orbit/drag camera, 3D paper feed animation, raycasted button clicks, and click-to-read mode — not achievable with CSS overlays (ADR-003) |
+| 2026-12-01 | Added `three@0.187.0` dependency (MIT) | Required for 3D WebGL rendering; dynamic import keeps initial bundle size acceptable |
 
 ---
 
@@ -90,4 +100,11 @@
 
 ## Notes for Next Session
 
-Phases 5, 6, and 7 are implemented and passing (`tsc --noEmit` clean, `vitest run` 75/75, `npm run build` clean). Remaining work is user-gated: commit changes, run a quick browser rehearsal (URL, 5-page PDF, and downloaded PDF check), deploy to Vercel with `GEMINI_API_KEY`, add the live URL to `README.md`, and tag `v1.0.0-kiroween`.
+Start at: `AGENTS.md` → `ENGINEERING_PLAYBOOK.md` → this file → `BACKLOG.md` Phase 8.
+
+Three.js 3D scene committed at `1b7e6eb`. Run `npm run dev` to verify in browser:
+1. Dark scene loads, 3D fax machine visible, orbit drag works
+2. Paste a Wikipedia URL, click FAX IT → dial tones play, paper feeds from slot
+3. Click the paper → springs upright for reading mode, Esc returns it
+4. Click DOWNLOAD IT → PDF saves
+5. Next: `git push origin main`, then deploy to Vercel (Phase 8.1 🔒)
